@@ -97,7 +97,16 @@ Sign in as `300000001@users.lesson.invalid` (a student) with the password `local
 
 ## Usage example
 
-_TODO: a short walkthrough, e.g. the lecturer opens a lesson and a student checks in from a phone._
+Attendance in one lesson:
+
+1. The teacher opens the lesson from the weekly timetable, and in the attendance tab takes one photo of the class. The phone counts the faces and sends only the number.
+2. For the next 4 minutes, every student of the course sees the button "I was in the lesson" and taps it.
+3. When the 4 minutes end, if no more students confirmed than there are faces, every student who confirmed is present. Otherwise the teacher shares the photo with a number on every face, and each of those students picks their own number. A number that only one student picked counts at once, and when two students pick the same number, the teacher decides.
+4. The teacher sees the sheet fill in live, can change any student's attendance, and downloads it as an Excel file.
+
+<img src="docs/assets/attendance-same-number.png" width="560" alt="Two phone screens. Right: a student picks number 3 in the numbered class photo. Left: the teacher sees that 13 students confirmed but the photo has 12 faces, and that two students picked number 3, with buttons to approve or reject each pick.">
+
+_13 students confirmed, but the photo has 12 faces. Right: a student picks number 3. Left: the teacher sees that two students picked number 3, and decides. All the users are made up, and the faces are [generated pictures of people who do not exist](app/e2e/photos/README.md)._
 
 ## Configuration and environment
 

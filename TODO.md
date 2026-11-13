@@ -330,7 +330,7 @@ Lecturer's definition of done: **a feature is not done until its docs and tests 
 - [ ] Run the STD test cases and record Pass / Fail + update the traceability matrix status
 - [ ] Deploy to a public URL
 - [x] README section 2: quick start (install and run, public URL)
-- [ ] README section 3: usage example
+- [x] README section 3: usage example
 - [ ] README section 4: configuration and environment
 - [ ] README section 5: how to run the tests
 
