@@ -110,7 +110,7 @@ _13 students confirmed, but the photo has 12 faces. Right: a student picks numbe
 
 ## Configuration and environment
 
-_TODO: environment variables, API keys and how to set them (never commit secrets)._
+Before running on a computer, copy the two example settings files, `app/client/.env.example` and `app/server/.env.example`, and fill in the keys. Secret keys, such as the Gemini key, stay only on the server and never go to GitHub. The full list: [app/README.md](app/README.md#settings-environment-variables).
 
 ## Running the tests
 

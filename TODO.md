@@ -331,7 +331,7 @@ Lecturer's definition of done: **a feature is not done until its docs and tests 
 - [ ] Deploy to a public URL
 - [x] README section 2: quick start (install and run, public URL)
 - [x] README section 3: usage example
-- [ ] README section 4: configuration and environment
+- [x] README section 4: configuration and environment
 - [ ] README section 5: how to run the tests
 
 ## Step 10: Demo in class (10 minutes) → [docs/10-demo-plan.md](docs/10-demo-plan.md)
