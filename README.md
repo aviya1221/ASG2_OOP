@@ -145,4 +145,4 @@ See [TODO.md](TODO.md) for the roadmap.
 
 ## License and contact
 
-_TODO: license (e.g. MIT) and the team's contact details._
+[MIT](LICENSE).
