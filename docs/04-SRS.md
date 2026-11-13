@@ -354,7 +354,7 @@ See [05-use-cases.md](05-use-cases.md).
 | REQ-27 Text-only messages with links | UC-02 | SDD §2.5, EDD-Forum | TC-047 | Passed |
 | REQ-28 No editing of messages | UC-02 | SDD §2.5, EDD-Forum | TC-048 | Passed |
 | REQ-29 Only the teacher deletes messages | UC-02 | SDD §2.5, EDD-Forum | TC-049 | Passed |
-| REQ-30 Publish a poll at any time | UC-03 | SDD §2.6, EDD-Polls | TC-060, TC-101 | Not run |
+| REQ-30 Publish a poll at any time | UC-03 | SDD §2.6, EDD-Polls | TC-060, TC-101 | Passed |
 | REQ-31 Show a published poll | UC-03 | SDD §2.6, EDD-Polls | TC-061 | Passed |
 | REQ-32 Answer a poll only while open | UC-03 | SDD §2.6, EDD-Polls | TC-062 | Passed |
 | REQ-33 Refuse a second poll answer | UC-03 | SDD §2.6, EDD-Polls | TC-063 | Passed |
@@ -362,26 +362,26 @@ See [05-use-cases.md](05-use-cases.md).
 | REQ-35 Live chart of poll answers | UC-03 | SDD §2.6, EDD-Polls | TC-065 | Passed |
 | REQ-36 Teacher sees who answered a poll | UC-03 | SDD §2.6, EDD-Polls | TC-066 | Passed |
 | REQ-37 Teacher closes a poll | UC-03 | SDD §2.6, EDD-Polls | TC-067, TC-101 | Passed |
-| REQ-38 Poll opened before the end closes at the end of the lesson | UC-03 | SDD §2.6, EDD-Polls | TC-068, TC-101 | Not run |
+| REQ-38 Poll opened before the end closes at the end of the lesson | UC-03 | SDD §2.6, EDD-Polls | TC-068, TC-101 | Passed |
 | REQ-39 Keep the poll in the forum | UC-03 | SDD §2.6, EDD-Polls | TC-069 | Passed |
 | REQ-40 Summary button in the forum | UC-04 | SDD §2.7, EDD-LessonSummary | TC-080 | Passed |
 | REQ-41 When the summary page opens | UC-04 | SDD §2.7, EDD-LessonSummary | TC-080, TC-102 | Passed |
 | REQ-42 Upload a recording | UC-04 | SDD §2.7, EDD-LessonSummary | TC-081, TC-082, TC-102 | Passed |
 | REQ-43 Summary from the full video | UC-04 | SDD §2.7, EDD-LessonSummary | TC-083, TC-113 | Not run |
 | REQ-44 Fall back to sound alone | UC-04 | SDD §2.7, EDD-LessonSummary | TC-084 | Passed |
-| REQ-45 One-page summary | UC-04 | SDD §2.7, EDD-LessonSummary | TC-085 | Not run |
+| REQ-45 One-page summary | UC-04 | SDD §2.7, EDD-LessonSummary | TC-085 | Passed |
 | REQ-46 Second review of the summary | UC-04 | SDD §2.7, EDD-LessonSummary | TC-086, TC-113 | Not run |
 | REQ-47 Teacher edits the summary | UC-04 | SDD §2.7, EDD-LessonSummary | TC-087 | Passed |
 | REQ-48 Delete the recording | UC-04 | SDD §2.7, EDD-LessonSummary | TC-088, TC-102 | Passed |
 | REQ-49 Forum topic from the summary | UC-04 | SDD §2.7, EDD-LessonSummary | TC-089 | Passed |
-| REQ-50 Publish a homework PDF for the course | UC-05 | SDD §2.8, EDD-HomeworkReview | TC-130 | Not run |
+| REQ-50 Publish a homework PDF for the course | UC-05 | SDD §2.8, EDD-HomeworkReview | TC-130, TC-144 | Passed |
 | REQ-51 Generate the review guide | UC-05 | SDD §2.8, EDD-HomeworkReview | TC-131 | Passed |
 | REQ-52 Upload a solution for feedback | UC-05 | SDD §2.8, EDD-HomeworkReview | TC-132 | Passed |
 | REQ-53 Report for the student only | UC-05 | SDD §2.8, EDD-HomeworkReview | TC-133 | Passed |
 | REQ-54 Section scores from 0 to 100 | UC-05 | SDD §2.8, EDD-HomeworkReview | TC-134 | Passed |
 | REQ-55 Question and overall scores | UC-05 | SDD §2.8, EDD-HomeworkReview | TC-135 | Passed |
 | REQ-56 Three checks per homework | UC-05 | SDD §2.8, EDD-HomeworkReview | TC-136 | Passed |
-| REQ-57 Course chart with filter | UC-05 | SDD §2.8, EDD-HomeworkReview | TC-137 | Not run |
+| REQ-57 Course chart with filter | UC-05 | SDD §2.8, EDD-HomeworkReview | TC-137 | Passed |
 | REQ-58 Report never reveals the answer | UC-05 | SDD §2.8, EDD-HomeworkReview | TC-138 | Passed |
 | REQ-59 Delete the solution file | UC-05 | SDD §2.8, EDD-HomeworkReview | TC-139 | Passed |
 | REQ-60 Build a form | UC-03 | SDD §2.6, EDD-Polls | TC-070, TC-101 | Passed |
@@ -395,11 +395,11 @@ See [05-use-cases.md](05-use-cases.md).
 | REQ-68 Teacher closes a form | UC-03 | SDD §2.6, EDD-Polls | TC-067, TC-101 | Passed |
 | REQ-69 Keep the form in the forum | UC-03 | SDD §2.6, EDD-Polls | TC-069 | Passed |
 | REQ-70 Expanded forum window | UC-02 | SDD §2.5, EDD-Forum | TC-050 | Passed |
-| REQ-71 The user's name on every screen | All | SDD §2.1 | None yet | Gap |
-| REQ-72 Weekly timetable of lessons | UC-08 | SDD §2.1 | None yet | Gap |
-| REQ-73 Summary shown to the class only after publishing | UC-04 | SDD §2.7, EDD-LessonSummary | None yet | Gap |
-| REQ-74 Teacher deletes a homework | UC-05 | SDD §2.8, EDD-HomeworkReview | None yet | Gap |
-| REQ-75 Course homework in every lesson | UC-05 | SDD §2.8, EDD-HomeworkReview | None yet | Gap |
+| REQ-71 The user's name on every screen | All | SDD §2.1 | TC-007 | Passed |
+| REQ-72 Weekly timetable of lessons | UC-08 | SDD §2.1 | TC-008 | Passed |
+| REQ-73 Summary shown to the class only after publishing | UC-04 | SDD §2.7, EDD-LessonSummary | TC-080, TC-143 | Passed |
+| REQ-74 Teacher deletes a homework | UC-05 | SDD §2.8, EDD-HomeworkReview | TC-142 | Passed |
+| REQ-75 Course homework in every lesson | UC-05 | SDD §2.8, EDD-HomeworkReview | TC-144 | Passed |
 | REQ-76 The teacher changes a student's attendance | UC-01 | SDD §2.4, EDD-Attendance | None yet | Gap |
 | NFR-01 Hidden instructions do not raise the score | UC-05 | SDD §2.8, EDD-HomeworkReview | TC-140 | Passed |
 | NFR-02 Forum and poll updates within 2 s | UC-02, UC-03 | SDD §2.11, EDD-Forum, EDD-Polls | TC-110 | Not run |
@@ -413,4 +413,4 @@ See [05-use-cases.md](05-use-cases.md).
 | NFR-10 The teacher's phone deletes the class photo | UC-01 | SDD §2.3, EDD-Attendance | None yet | Gap |
 | NFR-11 99% availability in the pilot | All | SDD §5 | TC-116 | Not run |
 | NFR-12 Fits every screen width | All | SDD §2.1 | TC-117 | Not run |
-| NFR-13 Long actions keep running between pages | UC-01, UC-04, UC-05 | SDD §2.1 | None yet | Gap |
+| NFR-13 Long actions keep running between pages | UC-01, UC-04, UC-05 | SDD §2.1 | TC-119 | Passed |

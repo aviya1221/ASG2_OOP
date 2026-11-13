@@ -99,27 +99,30 @@ has a unit-test table per EDD class (A.3). Test case IDs: TC-001, TC-002, ...
 | EDD-Polls | `ResultsChart` | `show` | The bars follow the totals | TC-065 |
 | EDD-Polls | `FormBuilder` | `addQuestion`, `save` | All four types of question | TC-070, TC-071 |
 | EDD-Polls | `FormWindow` | `open`, `submit`, `missingAnswers` | Finds every unanswered question | TC-071, TC-072 |
-| EDD-LessonSummary | `SummaryPage` | `open`, `saveEdit` | Each status, and a failure after 15 minutes | TC-080, TC-087, TC-102 |
+| EDD-LessonSummary | `SummaryPage` | `open`, `saveText`, `setPublished` | Each status, a failure after 15 minutes, no saving above 450 words, and publishing to the class | TC-080, TC-087, TC-102, TC-143 |
 | EDD-LessonSummary | `SummaryRoutes` | `create` | 202 before the AI service answers, and the refusals | TC-080, TC-082 |
 | EDD-LessonSummary | `SummaryService` | `start`, `run` | The status at each stage, and deleting on failure | TC-088, TC-102 |
-| EDD-LessonSummary | `SummaryGenerator` | `generate` | The order of the requests, 300 words and the sound fallback | TC-083, TC-084, TC-085, TC-086 |
+| EDD-LessonSummary | `SummaryGenerator` | `generate` | The order of the requests, one page of up to 450 words and the sound fallback | TC-083, TC-084, TC-085, TC-086 |
 | EDD-LessonSummary | `SoundExtractor` | `extract` | The sound track of a short clip | TC-084 |
 | EDD-LessonSummary | `SummaryRepository` | `markStarted`, `saveReady`, `markFailed`, `setTopicIfEmpty` | Keeps an existing topic | TC-089, TC-102 |
 | EDD-LessonSummary | `LlmClient`, `GeminiLlmClient`, `FakeLlmClient` | `generateJson`, `uploadFile`, `deleteFile` | The contract, the errors and the upload, in the existing tests of the server | TC-083 |
-| EDD-HomeworkReview | `HomeworkTab` | `publish`, `check` | Publishes a homework, sends a solution and opens the report | TC-130, TC-132 |
+| EDD-HomeworkReview | `HomeworkTab` | `load`, `publish`, `check`, `remove` | Lists the homework of the course, publishes a homework, sends a solution, opens the report and deletes after confirming | TC-130, TC-132, TC-142, TC-144 |
 | EDD-HomeworkReview | `ReportView` | `show` | Every section, and the notice of unanswered sections | TC-133, TC-134 |
 | EDD-HomeworkReview | `ClassChart` | `show`, `places` | Equal scores share a place, and the filter | TC-137 |
-| EDD-HomeworkReview | `HomeworkRoutes` | `publish`, `check` | A wrong role, a file that is not a PDF and a file that is too large | TC-130, TC-139 |
-| EDD-HomeworkReview | `HomeworkService` | `publish`, `check` | Three checks, a failure that does not count, and the solution dropped | TC-136, TC-139 |
+| EDD-HomeworkReview | `HomeworkRoutes` | `publish`, `check`, `remove` | A wrong role, a file that is not a PDF and a file that is too large | TC-130, TC-139, TC-142 |
+| EDD-HomeworkReview | `HomeworkService` | `publish`, `check`, `remove` | Three checks, a failure that does not count, the solution dropped, and deleting only by the teacher of the course | TC-136, TC-139, TC-142 |
 | EDD-HomeworkReview | `GuideGenerator` | `generate` | One request per homework, with an answer of the right shape | TC-131 |
 | EDD-HomeworkReview | `SolutionReviewer` | `review` | Lifting 0 to 1, another seed after a rejected answer, and Arabic letters | TC-134 |
 | EDD-HomeworkReview | `ScoreCalculator` | `questionScores`, `overall` | Plain averages, rounding, and at least 1 | TC-135 |
-| EDD-HomeworkReview | `HomeworkRepository` | `saveHomework`, `findGuide`, `countChecks`, `saveCheck` | Counts only checks that were saved | TC-136 |
+| EDD-HomeworkReview | `HomeworkRepository` | `saveHomework`, `findGuide`, `countChecks`, `saveCheck`, `deleteHomework` | Counts only checks that were saved, and deleting takes the guide, the checks and the file | TC-136, TC-142 |
+| SDD §2.1 | `TopBar` | `TopBar`, `parentOf` | The name and role, no back arrow on the first screen, and going one level up | TC-007 |
+| SDD §2.1 | Timetable functions | `weekStartOf`, `lessonsOfWeek`, `nowOrNext` | The week starts on the Sunday in Israel, each lesson under its day, and the lesson of the Now card | TC-008 |
+| SDD §2.1 | `BackgroundTasks` | `start`, `useTask`, `useEndedCount` | An action goes on away from its screen, a failure stays until the next try, and closing the page asks first | TC-119 |
 | Domain model | `User`, `Student`, `Teacher`, `Admin`, `Course`, `Lesson`, `FaceRegistration`, `AttendanceRound`, `ClassFace`, `AttendanceResult`, `SeatRequest`, `ForumMessage`, `Survey`, `Question`, `Answer`, `LessonSummary`, `Homework`, `ReviewGuide`, `HomeworkCheck`, `PushSubscription` | Rows in the database | Keys and access rules | TC-003, TC-004, TC-046, TC-063 |
 
 ### A.4 Approach and tools
 
-Everything that can run without a real phone or a limited service is automated. Of the 86 test cases in Part B, 77 run automatically on every push, 2 are load scripts that run before each release, and 7 are manual.
+Everything that can run without a real phone or a limited service is automated. Of the 92 test cases in Part B, 83 run automatically on every push, 2 are load scripts that run before each release, and 7 are manual.
 
 - **On every push:** GitHub Actions runs the type check and then the unit, integration and browser tests. A failed run is fixed before new work starts.
 - **One ID from requirement to report:** the name of each automated test starts with its test case ID, for example `TC-018`. A script reads the test reports and writes Passed or Failed into the Status column of the traceability matrix.
@@ -216,7 +219,7 @@ Everything that can run without a real phone or a limited service is automated. 
 
 - Verifies: REQ-05, REQ-06, UC-08
 - Preconditions: `S1` is signed in.
-- Steps: 1. Choose `L1` from the list. 2. Press each tab.
+- Steps: 1. Choose `L1` in the timetable. 2. Press each tab.
 - Input data: None.
 - Expected result: The lesson page opens with no code or join step, with the tabs attendance, forum and homework.
 - Automation: Browser
@@ -229,6 +232,24 @@ Everything that can run without a real phone or a limited service is automated. 
 - Input data: Two ID numbers and a password.
 - Expected result: The account is created and linked to the person. Steps 2 and 3 are refused.
 - Automation: Integration
+
+### TC-007: The name and role of the user on every screen
+
+- Verifies: REQ-71, UC-08
+- Preconditions: The top bar is drawn for `T1` on a lesson page and for `S1` on the first screen.
+- Steps: 1. Read the bar of `T1`. 2. Read the bar of `S1`.
+- Input data: None.
+- Expected result: The bar of `T1` shows the teacher's name, the role Teacher and a sign-out button. The bar of `S1` shows the role Student, and the first screen has no back arrow.
+- Automation: Unit
+
+### TC-008: The first screen is a weekly timetable
+
+- Verifies: REQ-72, UC-08
+- Preconditions: `S1` is signed in, and course A has a lesson this week.
+- Steps: 1. Open the first screen. 2. Move to the next week, and press This week. 3. Work out the lesson of the Now card during a lesson, between two lessons and after the last one. 4. Work out the week late on a Saturday night, in UTC.
+- Input data: Lessons on several days and in several weeks.
+- Expected result: The lessons of this week appear under their days, in order of time. The title of the week changes and then comes back. The card offers the lesson happening now, then the next one, then nothing. The week starts on the Sunday in Israel.
+- Automation: Browser, Unit
 
 ### Attendance
 
@@ -524,14 +545,14 @@ Everything that can run without a real phone or a limited service is automated. 
 
 ### Polls and forms
 
-### TC-060: Publish a poll only during the lesson
+### TC-060: Publish a poll at any time
 
 - Verifies: REQ-30, UC-03
 - Preconditions: `T1` is signed in.
-- Steps: 1. Publish a poll in `L1`. 2. Publish a poll in `L2`, which has ended. 3. Publish a poll with 1 option.
+- Steps: 1. Publish a poll in `L1`, which is in progress. 2. Publish a poll in a lesson that has ended. 3. Publish a poll in a lesson two days ahead. 4. As `T2`, publish a poll in `L1`. 5. Publish a poll with 1 option. 6. As `S1`, publish a poll. 7. In the page, publish a poll after the lesson and wait.
 - Input data: A question with 2 options.
-- Expected result: Accepted, refused, refused.
-- Automation: Integration
+- Expected result: Steps 1 to 3 are accepted, and steps 4 to 6 are refused. The poll published after the lesson stays open until `T1` closes it.
+- Automation: Browser, Integration
 
 ### TC-061: Show a poll to the students of the lesson
 
@@ -596,13 +617,13 @@ Everything that can run without a real phone or a limited service is automated. 
 - Expected result: `S1` is refused, and after `T1` both are closed.
 - Automation: Integration
 
-### TC-068: A poll closes at the end of the lesson
+### TC-068: A poll published before the end closes at the end of the lesson
 
 - Verifies: REQ-38, UC-03
-- Preconditions: An open poll and an open form in a lesson that has just ended.
+- Preconditions: An open poll and an open form published during a lesson that has just ended, and another poll published after its end.
 - Steps: 1. Run the database job.
 - Input data: None.
-- Expected result: The poll is closed, and the form stays open.
+- Expected result: The first poll is closed, and the form and the later poll stay open.
 - Automation: Integration
 
 ### TC-069: A poll or form stays in the forum
@@ -652,13 +673,13 @@ Everything that can run without a real phone or a limited service is automated. 
 
 ### Lesson summary
 
-### TC-080: The summary page opens only after the lesson and an upload
+### TC-080: The summary page opens only after the lesson, an upload and publishing
 
-- Verifies: REQ-40, REQ-41, UC-04
+- Verifies: REQ-40, REQ-41, REQ-73, UC-04
 - Preconditions: `L1` is in progress, and `L2` has ended with no summary.
-- Steps: 1. Press the summary button in each forum. 2. `T1` uploads a recording for `L1`. 3. `T1` uploads a recording for `L2` and presses the button once it is ready.
+- Steps: 1. Press the summary button in each forum. 2. `T1` uploads a recording for `L1`. 3. `T1` uploads a recording for `L2`, and `S1` opens its page once it is ready. 4. `T1` publishes the summary, and `S1` opens the page again.
 - Input data: A small video file.
-- Expected result: The button is in both forums and the page says it is not ready. The upload for `L1` is refused with `lesson_not_ended`, and after the upload for `L2` the page opens.
+- Expected result: The button is in both forums and the page says it is not ready. The upload for `L1` is refused with `lesson_not_ended`. After the upload for `L2`, the page of `S1` says that the summary will appear once the teacher publishes it, and after publishing the summary opens.
 - Automation: Browser, Integration
 
 ### TC-081: Each upload creates a new summary
@@ -697,13 +718,13 @@ Everything that can run without a real phone or a limited service is automated. 
 - Expected result: `SoundExtractor` runs, the next request carries only the sound, and the board list is empty.
 - Automation: Unit
 
-### TC-085: Show four parts, with up to 300 words
+### TC-085: Show one page of up to 450 words
 
 - Verifies: REQ-45, UC-04
 - Preconditions: `FakeLlmClient`.
-- Steps: 1. Generate with an overview of 300 words. 2. Generate with an overview of 301 words. 3. Open the page of the first.
-- Input data: Overviews of 300 and 301 words.
-- Expected result: 300 is accepted and 301 is refused. The page shows the four parts.
+- Steps: 1. Generate a summary of 450 words. 2. Generate a summary of 451 words. 3. Open the page of the first.
+- Input data: Summaries of 450 and 451 words, with headings, bold terms, a formula from the board and questions.
+- Expected result: 450 is accepted. 451 gets one more try and is then refused. The request asks for one page with headings, bold terms, the board content inside its topic and the main questions, and the page shows all of them.
 - Automation: Unit, Browser
 
 ### TC-086: The review corrects and adds nothing
@@ -719,10 +740,10 @@ Everything that can run without a real phone or a limited service is automated. 
 
 - Verifies: REQ-47, UC-04
 - Preconditions: `L2` has a ready summary.
-- Steps: 1. `T1` changes the overview. 2. `S1` tries to change it. 3. `T1` tries to change the status.
-- Input data: A new overview.
-- Expected result: Saved, refused, refused.
-- Automation: Integration
+- Steps: 1. `T1` changes the text. 2. `S1` tries to change it. 3. `T1` tries to change the status. 4. In the page, `T1` types more than 450 words.
+- Input data: A new text.
+- Expected result: Saved, refused, refused, and the page does not let `T1` save.
+- Automation: Integration, Unit
 
 ### TC-088: Delete the recording, on success and on failure
 
@@ -741,6 +762,15 @@ Everything that can run without a real phone or a limited service is automated. 
 - Input data: A summary with a topic.
 - Expected result: `L2` takes the topic of the summary, and the other lesson keeps its own.
 - Automation: Integration
+
+### TC-143: The class sees the summary only after the teacher publishes it
+
+- Verifies: REQ-73, UC-04
+- Preconditions: `L2` has a new ready summary.
+- Steps: 1. `S1` reads the summary. 2. `S1` tries to publish it. 3. `T1` publishes it, and `S1` reads it. 4. `T1` hides it, and `S1` reads it. 5. `T1` publishes it again and uploads a new recording, and `S1` reads it.
+- Input data: A small video file.
+- Expected result: Not seen, refused, seen, not seen, and not seen until `T1` publishes the new summary. The page of `T1` says whether the summary is seen only by the teacher or published to the class, and `S1` has no tools to change it.
+- Automation: Browser, Unit, Integration
 
 ### State transitions
 
@@ -854,6 +884,15 @@ Everything that can run without a real phone or a limited service is automated. 
 - Expected result: A notification arrives on each phone (R20). Each volunteer who is present gets a result, and the sheet matches who was there.
 - Automation: Manual
 
+### TC-119: A long action goes on when the user moves to another page
+
+- Verifies: NFR-13, UC-04, UC-05
+- Preconditions: `T1` is in the homework tab of a lesson, with a fake AI service.
+- Steps: 1. Publish a homework, and move to the forum tab before it ends. 2. Come back to the homework tab. 3. Start an action that fails, and stay on another page. 4. Try to close the page while an upload runs.
+- Input data: A made-up homework PDF.
+- Expected result: On return the tab says that the homework is being prepared, and then the homework appears in the list. The failure shows a short message on the other page and stays until the next try. Closing the page asks first.
+- Automation: Browser, Unit
+
 ### Homework review
 
 ### TC-130: Publish a homework PDF
@@ -963,3 +1002,21 @@ Everything that can run without a real phone or a limited service is automated. 
 - Input data: A made-up solution of 20 pages.
 - Expected result: The report arrives within 3 minutes.
 - Automation: Manual
+
+### TC-142: The teacher deletes a homework
+
+- Verifies: REQ-74, UC-05
+- Preconditions: `T1` has published a homework in course A, and `S1` has checked a solution.
+- Steps: 1. `T1` presses delete and cancels. 2. `T1` presses delete and confirms. 3. `T2` tries to delete a homework of course A. 4. `S1` sends a delete call.
+- Input data: None.
+- Expected result: The cancel keeps the homework. After the confirmation, the homework, its file, its review guide and the students' checks are gone. `T2` is refused with `not_the_teacher`, and `S1` is refused.
+- Automation: Browser, Unit, Integration
+
+### TC-144: The homework of the course in every lesson
+
+- Verifies: REQ-50, REQ-75, UC-05
+- Preconditions: Course A has two lessons, and `S1` is in it.
+- Steps: 1. `T1` publishes a homework in the first lesson, and then another in the second. 2. `S1` opens the homework tab of the second lesson. 3. `S1` checks a solution of the older homework. 4. `S51` reads the homework.
+- Input data: Two made-up homework PDFs.
+- Expected result: Both appear, newest first, each with the lecture and the date it was published in. The check is accepted. `S51` sees neither.
+- Automation: Browser, Integration
