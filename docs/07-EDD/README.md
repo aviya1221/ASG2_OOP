@@ -96,8 +96,8 @@ Mermaid supports classDiagram, sequenceDiagram and stateDiagram-v2.
 ```mermaid
 classDiagram
     class User {
-        -id: UUID
-        -idNumber: String
+        -id: String
+        -email: String
         -name: String
         -role: Role
     }
@@ -116,28 +116,30 @@ classDiagram
         -endsAt: DateTime
         +hasEnded() bool
     }
-    class FaceRegistration {
-        -hash: String
-        -optedOut: bool
-    }
     class AttendanceRound {
+        -faceCount: int
         -expiresAt: DateTime
         +isOpen() bool
+        +needsNumbers(confirmations) bool
     }
-    class ClassFace {
-        -photoNo: int
-        -faceNo: int
+    class Confirmation {
+        -confirmedAt: DateTime
+    }
+    class SharedPhoto {
+        -fileUrl: String
+        -expiresAt: DateTime
+    }
+    class PhotoNumber {
+        -number: int
         -box: Box
-        -print: FacePrint
     }
-    class AttendanceResult {
-        -result: ResultKind
-        -score: float
-    }
-    class SeatRequest {
-        -rowNo: int
-        -seatNo: int
+    class NumberPick {
+        -number: int
         -status: RequestStatus
+    }
+    class AttendanceDecision {
+        -present: bool
+        -decidedAt: DateTime
     }
     class ForumMessage {
         -text: String
@@ -189,14 +191,17 @@ classDiagram
     Teacher "1" --> "0..*" Course : teaches
     Student "0..*" -- "0..*" Course : enrolled in
     Course "1" *-- "1..*" Lesson
-    Student "1" *-- "0..1" FaceRegistration
     Student "1" *-- "0..*" PushSubscription
     Lesson "1" *-- "0..1" AttendanceRound
-    AttendanceRound "1" *-- "0..*" ClassFace
-    Lesson "1" *-- "0..*" AttendanceResult
-    Student "1" --> "0..*" AttendanceResult
-    Lesson "1" *-- "0..*" SeatRequest
-    Student "1" --> "0..*" SeatRequest
+    AttendanceRound "1" *-- "0..*" Confirmation
+    Student "1" --> "0..*" Confirmation
+    AttendanceRound "1" *-- "0..1" SharedPhoto
+    SharedPhoto "1" *-- "0..*" PhotoNumber
+    Lesson "1" *-- "0..*" NumberPick
+    Student "1" --> "0..*" NumberPick
+    NumberPick "0..*" --> "0..1" PhotoNumber : no number means not in the photo
+    Lesson "1" *-- "0..*" AttendanceDecision
+    Student "1" --> "0..*" AttendanceDecision
     Lesson "1" *-- "0..*" ForumMessage : forum
     ForumMessage "0..1" --> "0..*" ForumMessage : replies
     Lesson "1" *-- "0..*" Survey
@@ -214,7 +219,7 @@ classDiagram
 
 | EDD | Component (SDD §) | File |
 |-----|-------------------|------|
-| EDD-Attendance | §2.3 Face tools, §2.4 Attendance, §2.9 Notifications | [attendance.md](attendance.md) |
+| EDD-Attendance | §2.3 Face finder, §2.4 Attendance, §2.9 Notifications | [attendance.md](attendance.md) |
 | EDD-Forum | §2.5 Forum | [forum.md](forum.md) |
 | EDD-Polls | §2.6 Polls and forms | [polls-and-forms.md](polls-and-forms.md) |
 | EDD-LessonSummary | §2.7 Lesson summary | [lesson-summary.md](lesson-summary.md) |
@@ -241,9 +246,8 @@ and errors, examples, limits. Can move to its own file (api.md) when it grows. -
 | Call | Caller | Request example | Success example |
 |------|--------|-----------------|-----------------|
 | `GET /health` | Web client | No body | `200 {"ok": true}` |
-| `POST /faces/register` | Student | `{"hash": "9f2c41..."}` or `{"optOut": true}` | `201 {"status": "registered"}`, or `202 {"status": "waiting_for_teacher"}` when replacing a face |
-| `POST /attendance/class` | Teacher of the lesson | `{"lessonId": "c1a7...", "photos": [{"faces": [{"box": [120, 88, 46, 46], "print": [0.021, -0.113, "... 128 numbers"]}]}]}` | `201 {"expiresAt": "2026-12-01T11:12:00Z"}` |
-| `POST /attendance/response` | Student of the lesson | `{"lessonId": "c1a7...", "print": [0.018, -0.097, "... 128 numbers"], "hash": "9f2c41..."}` | `200 {"result": "present"}` |
+| `POST /attendance/class` | Teacher of the lesson | `{"lessonId": "c1a7...", "faceCount": 41}` | `201 {"expiresAt": "2026-12-01T10:16:00Z"}` |
+| `POST /attendance/photos` | Teacher of the lesson | Form fields `lessonId`, `photoNos` (`[0]`), `numbers` (`[{"number": 1, "photoNo": 0, "faceNo": 4, "box": [120, 88, 46, 46]}]`, one for every face) and `photos` (one JPEG) | `201 {"expiresAt": "2026-12-02T10:20:00Z"}` |
 | `POST /notifications/subscribe` | Student | `{"endpoint": "https://fcm.googleapis.com/...", "keys": {"p256dh": "BN3...", "auth": "k1v..."}}` | `204`, no body |
 | `POST /summaries` | Teacher of the lesson | Form fields `lessonId` and `recording` (a video file) | `202 {"status": "in_progress"}` |
 | `POST /homework` | Teacher of the course | Form fields `lessonId`, `title` and `file` (a PDF) | `201 {"homeworkId": "7be2...", "questions": 4}` |
@@ -252,15 +256,15 @@ and errors, examples, limits. Can move to its own file (api.md) when it grows. -
 
 ### Responses and errors
 
-Every error has the same form: `{"error": "round_closed", "message": "The hour for responding is over."}`.
+Every error has the same form: `{"error": "round_open", "message": "The photo can be shared only after the time to confirm."}`.
 
 | Status | Meaning | Error codes |
 |--------|---------|-------------|
-| 400 | The request is not valid | `bad_print`, `not_a_pdf` |
+| 400 | The request is not valid | `bad_count`, `bad_photos`, `bad_numbers`, `not_a_pdf` |
 | 401 | The sign-in token is missing or not valid | `not_signed_in` |
 | 403 | The user may not do this | `not_the_teacher`, `not_in_course`, `outside_lesson` |
 | 404 | The lesson, homework or round does not exist | `not_found`, `no_round` |
-| 409 | The current state does not allow it | `round_exists`, `round_closed`, `summary_in_progress`, `lesson_not_ended`, `no_checks_left` |
+| 409 | The current state does not allow it | `round_exists`, `round_open`, `no_need`, `already_shared`, `summary_in_progress`, `lesson_not_ended`, `no_checks_left` |
 | 413 | The file is too large | `file_too_large` |
 | 503 | The AI service failed. A homework check that ends here does not count | `ai_unavailable` |
 

@@ -55,16 +55,16 @@ Draw diagrams in Mermaid. Section 2 has one numbered subsection per component
 
 <!-- Users (student, lecturer) and external systems (LLM API, video source, spreadsheet). Context diagram. -->
 
-The product runs in-person lessons from a phone: photo attendance, a forum with polls and forms, lesson summaries and homework feedback.
+The product runs in-person lessons from a phone: attendance that students confirm and one class photo checks, a forum with polls and forms, lesson summaries and homework feedback.
 
 | Actor or system | Role |
 |-----------------|------|
-| Student | Uses a phone browser to register a face once, answer attendance, write in the forum, answer polls and forms and check homework |
-| Teacher | Uses a phone browser to photograph the class, approve requests, publish polls, forms and homework and upload recordings |
+| Student | Uses a phone browser to confirm attendance, pick their number in the class photo when asked, write in the forum, answer polls and forms and check homework |
+| Teacher | Uses a phone browser to photograph the class, decide picks that wait, change attendance, publish polls, forms and homework and upload recordings |
 | Admin | Uses a computer browser to build the timetable |
 | Google Gemini | AI service that generates review guides, reviews homework and summarises recordings |
 | Browser notification services | Deliver a notification to a student's phone |
-| Phone camera | Takes the registration photo and the class photos, through the browser |
+| Phone camera | Takes the class photo on the teacher's phone, through the browser |
 | Spreadsheet program | Opens the attendance sheet that the teacher downloads |
 
 ```mermaid
@@ -96,14 +96,14 @@ flowchart LR
 - Requirements covered: REQ-nn
 -->
 
-The product has three deployable parts: the web client in the browser, our server, and Supabase. The page talks to Supabase directly for data and live updates. It goes through our server only for the four jobs that need a secret key or a decision that a student's phone must not make: comparing face-prints, lesson summaries, homework reviews and sending notifications.
+The product has three deployable parts: the web client in the browser, our server, and Supabase. The page talks to Supabase directly for data and live updates. It goes through our server only for the four jobs that need a secret key or a decision that a student's phone must not make: starting a round and saving a shared class photo, lesson summaries, homework reviews and sending notifications. A student's confirmation and pick go straight to the database, under its access rules.
 
 ```mermaid
 flowchart TB
     subgraph browser[Browser, on a phone or a computer]
         client[2.1 Web client]
         accounts[2.2 Accounts and timetable]
-        faces[2.3 Face tools]
+        faces[2.3 Face finder]
         forum[2.5 Forum]
         polls[2.6 Polls and forms]
     end
@@ -127,7 +127,8 @@ flowchart TB
     accounts <--> data
     forum <--> data
     polls <--> data
-    faces -- face-prints --> attendance
+    faces -- face count and numbered photo --> attendance
+    client -- confirmations and picks --> data
     client -- recording --> summary
     client -- homework and solution --> homework
     attendance --> data
@@ -150,20 +151,20 @@ flowchart TB
 ### 2.2 Accounts and timetable
 
 - **Runs in:** the web client, with its data in Supabase.
-- **Responsibility:** sign-in, roles, courses, weekly hours and who is linked to which lesson. Access rules in the database decide who may see and change what.
+- **Responsibility:** sign-in by email, roles, courses, weekly hours and who is linked to which lesson. Access rules in the database decide who may see and change what.
 - **Requirements covered:** REQ-01 to REQ-05.
 
-### 2.3 Face tools
+### 2.3 Face finder
 
-- **Runs in:** the browser on the phone, with OpenCV.js and ONNX Runtime Web (ADR-1).
-- **Responsibility:** makes a face-print from the registration photo and keeps it on the student's phone. Finds the faces in a class photo and makes their face-prints. Photos never leave the phone.
-- **Requirements covered:** REQ-07 to REQ-10, NFR-04.
+- **Runs in:** the browser on the teacher's phone, with OpenCV.js and the YuNet model (ADR-1, ADR-10).
+- **Responsibility:** finds and counts the faces in the class photo, and recognises no one. It keeps the photo and the face boxes on the teacher's phone, draws a number on every face when the photo has to be shared, and deletes the photo when it is no longer needed.
+- **Requirements covered:** REQ-10, NFR-04, NFR-10.
 
 ### 2.4 Attendance
 
-- **Runs in:** our server for the comparison, and the web client for the requests and the sheet.
-- **Responsibility:** keeps the class face-prints for 1 hour, compares each student's face-print with them, applies the rules of REQ-13 and saves the result. Handles the row-and-seat requests, shows the attendance sheet and writes it as a file (ADR-6).
-- **Requirements covered:** REQ-12 to REQ-19, NFR-03, NFR-09, NFR-10.
+- **Runs in:** our server for starting a round and saving a shared photo, the database for the confirmations, the picks, the teacher's decisions and the results, and the web client for the screens and the sheet.
+- **Responsibility:** opens 4 minutes for confirming, compares the confirmations with the faces, and lets the teacher share the photo when more students confirmed than there are faces. It collects the picks, passes those that wait to the teacher, lets the teacher change any result, works out one result per student by the rules of REQ-13, shows the attendance sheet and writes it as a file (ADR-6). It deletes a shared photo after 24 hours.
+- **Requirements covered:** REQ-12 to REQ-19, REQ-76, NFR-03, NFR-09.
 
 ### 2.5 Forum
 
@@ -192,7 +193,7 @@ flowchart TB
 ### 2.9 Notifications
 
 - **Runs in:** our server.
-- **Responsibility:** keeps each student's browser subscription and notifies the course after the teacher has taken the photos.
+- **Responsibility:** keeps each student's browser subscription. It notifies the course when the teacher takes the class photo, and the students who confirmed when the teacher shares it.
 - **Requirements covered:** REQ-11.
 
 ### 2.10 LLM layer
@@ -204,7 +205,7 @@ flowchart TB
 ### 2.11 Data and live updates
 
 - **Runs in:** Supabase (ADR-3).
-- **Responsibility:** the database, sign-in, files and access rules per table, sending new rows to connected pages, and a job that runs every minute to delete expired class face-prints and close the polls that were published before the end of their lesson.
+- **Responsibility:** the database, sign-in, files and access rules per table, sending new rows to connected pages, and a job that runs every minute to close the polls that were published before the end of their lesson.
 - **Requirements covered:** NFR-02.
 
 ## 3. Interfaces
@@ -214,21 +215,20 @@ flowchart TB
 | From | To | How | What passes |
 |------|----|-----|-------------|
 | Web client | Data and live updates | HTTPS through the Supabase client library, with the public key and the user's sign-in token | Reading and writing the data that the access rules allow |
-| Data and live updates | Web client | A WebSocket connection | New forum messages, poll answers and attendance results, as database changes |
+| Data and live updates | Web client | A WebSocket connection | New forum messages, poll answers, confirmations, picks and the teacher's attendance decisions, as database changes |
 | Web client | Our server | HTTPS with JSON or a file, and the user's sign-in token | The calls in the table below |
-| Our server | Data and live updates | HTTPS with the secret key | Results, and the tables closed to the page |
+| Our server | Data and live updates | HTTPS with the secret key | Rounds, shared photos, homework results and summaries, and the tables closed to the page |
 | LLM layer | Google Gemini | HTTPS through the Google SDK, with the service key | Files and prompts, and answers in a fixed structure |
 | Notifications | Browser notification services | Web Push | A notification to each subscribed student |
-| Face tools | Phone camera | The browser's camera interface | Photos, which stay on the phone |
+| Face finder | Phone camera | The browser's camera interface | The class photo, which stays on the teacher's phone until it is shared |
 
 The calls to our server:
 
 | Call | Caller | Purpose |
 |------|--------|---------|
 | `GET /health` | Web client | Wakes the server when the teacher opens the lesson |
-| `POST /faces/register` | Student | Saves the hash of a new face-print, a request to replace it, or an opt-out |
-| `POST /attendance/class` | Teacher | Sends the face-prints and positions from the class photos and starts the hour |
-| `POST /attendance/response` | Student | Sends the student's face-print and hash, and returns the result |
+| `POST /attendance/class` | Teacher | Sends the number of faces in the class photo, and starts the 4 minutes for confirming |
+| `POST /attendance/photos` | Teacher | Shares the class photo with a number on every face, when more students confirmed than there are faces |
 | `POST /notifications/subscribe` | Student | Saves the browser's subscription |
 | `POST /summaries` | Teacher | Uploads a recording and starts the summary |
 | `POST /homework` | Teacher | Publishes a homework PDF and generates its review guide |
@@ -245,12 +245,14 @@ All lasting data is in Supabase, because the server's disk is temporary (ADR-5).
 
 | Entity | Stored in | Who can read it | Note |
 |--------|-----------|-----------------|------|
-| User, course, lesson | Database | Everyone linked to them | |
-| A student's face-print | The student's phone | Nobody else | In the server's memory only during the comparison (NFR-09) |
-| Face registration (hash) | Database, closed to the page | The server | |
-| Class face-prints | Database, closed to the page | The server | Deleted within 1 minute of the end of the hour (NFR-10) |
-| Attendance result | Database | The student and the teacher | Written only by the server |
-| Row-and-seat request | Database | The student and the teacher | |
+| User (email, name, role), course, lesson | Database | Everyone linked to them | A user has an internal id that no screen shows |
+| Class photo | The teacher's phone | Nobody else | Deleted after sharing, or within 1 minute of the end of the 4 minutes when there is no need to share (NFR-10) |
+| Round: the face count and the end of the 4 minutes | Database | Everyone linked to the lesson | Written only by the server |
+| Confirmation | Database | The student and the teacher | Added by the student within the 4 minutes |
+| Shared class photo, with a number on every face | File storage | The teacher and the students who confirmed | Deleted 24 hours after sharing (NFR-09) |
+| Number pick | Database | The student and the teacher | |
+| Teacher's attendance decision | Database | The teacher | |
+| Attendance result | Worked out by a database view, not stored | The student and the teacher | |
 | Forum message | Database | Everyone linked to the lesson | |
 | Writer of a message with a hidden name | Database, apart from the message | The teacher | |
 | Poll and form | Database | Everyone linked to the lesson | |
@@ -290,7 +292,7 @@ flowchart TB
     computer -- downloads the page --> site
     phone -- data and live updates --> db
     computer -- data and live updates --> db
-    phone -- face-prints and files --> service
+    phone -- face count, shared photo and files --> service
     service --> db
     service --> gemini
     service --> push
@@ -310,14 +312,14 @@ The static site does not depend on our server, so the forum, the polls and the f
 
 <!-- Alternatives and why this one. Link to the ADRs in 02-tools-report.md. -->
 
-The choice of each tool, with its alternatives, is in the ADRs of the [tools report](02-tools-report.md): ADR-1 to ADR-8. These are the decisions about the structure:
+The choice of each tool, with its alternatives, is in the ADRs of the [tools report](02-tools-report.md): ADR-1 to ADR-10. These are the decisions about the structure:
 
 | Decision | Alternative | Why this one | Record |
 |----------|-------------|--------------|--------|
 | The page talks to the database directly, and goes through our server for four jobs only | All traffic through our server | A sleeping server would stop the whole site, and 0.1 CPU would carry all the traffic. Access rules per table replace a single gate | ADR-3, ADR-5 |
 | One server for all the server jobs | A separate service per feature | One class needs one deployment, and a free plan runs one small instance | This section |
-| Faces are compared on the server | On the student's phone | A student's phone must not decide that its owner is present | Tools report, section 2.4 |
-| Photos stay on the phone, and only face-prints leave it | Comparing photos on the server | The server never holds a photo of a person | ADR-1 |
+| Students confirm by themselves, and the class photo only counts faces | Recognising each face in the photo | In a real hall, recognition marked a student present on another person's face | ADR-10 |
+| The class photo stays on the teacher's phone, and reaches the server only when it has to be shared | Uploading every class photo | The photo is needed only when more students confirmed than there are faces | [F1 decisions](features/F1-attendance-strategy.md) |
 | The web client is a separate static site, on Netlify | Our server also serves the page | The site stays up while the server sleeps | ADR-4, ADR-5 |
 | A summary runs in the background | The page waits for the answer | A phone can lock its screen during the minutes the summary takes | This section |
 | Long actions run in a store that sits above all the pages | Each page keeps its own action | Moving to another page loses neither the action nor its result | [UI decision 18](features/UI-strategy.md) |
@@ -329,13 +331,13 @@ The choice of each tool, with its alternatives, is in the ADRs of the [tools rep
 | NFR-01 | §2.8 Homework review |
 | NFR-02 | §2.11 Data and live updates |
 | NFR-03 | §2.4 Attendance |
-| NFR-04 | §2.3 Face tools |
+| NFR-04 | §2.3 Face finder |
 | NFR-05 | §2.7 Lesson summary |
 | NFR-06 | §2.8 Homework review |
 | NFR-07 | §2.1 Web client |
 | NFR-08 | §2.10 LLM layer |
 | NFR-09 | §2.4 Attendance |
-| NFR-10 | §2.4 Attendance |
+| NFR-10 | §2.3 Face finder |
 | NFR-11 | §5 Deployment |
 | NFR-12 | §2.1 Web client |
 | NFR-13 | §2.1 Web client |
@@ -345,10 +347,10 @@ The choice of each tool, with its alternatives, is in the ADRs of the [tools rep
 | REQ-04 | §2.2 Accounts and timetable |
 | REQ-05 | §2.2 Accounts and timetable |
 | REQ-06 | §2.1 Web client |
-| REQ-07 | §2.3 Face tools |
-| REQ-08 | §2.3 Face tools |
-| REQ-09 | §2.3 Face tools |
-| REQ-10 | §2.3 Face tools |
+| REQ-07 | None: withdrawn |
+| REQ-08 | None: withdrawn |
+| REQ-09 | None: withdrawn |
+| REQ-10 | §2.3 Face finder |
 | REQ-11 | §2.9 Notifications |
 | REQ-12 | §2.4 Attendance |
 | REQ-13 | §2.4 Attendance |
@@ -414,3 +416,4 @@ The choice of each tool, with its alternatives, is in the ADRs of the [tools rep
 | REQ-73 | §2.7 Lesson summary |
 | REQ-74 | §2.8 Homework review |
 | REQ-75 | §2.8 Homework review |
+| REQ-76 | §2.4 Attendance |

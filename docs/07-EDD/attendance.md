@@ -1,6 +1,6 @@
 # EDD-Attendance: Attendance
 
-- Component: SDD §2.3 Face tools, §2.4 Attendance, §2.9 Notifications
+- Component: SDD §2.3 Face finder, §2.4 Attendance, §2.9 Notifications
 - Requirements: REQ-10 to REQ-19, REQ-76, NFR-03, NFR-04, NFR-09, NFR-10
 - Use cases: UC-01
 - Decisions: [F1 decisions](../features/F1-attendance-strategy.md), [ADR-10](../02-tools-report.md#adr-10-attendance-by-confirmation-checked-against-a-face-count)
@@ -132,7 +132,7 @@ stateDiagram-v2
 - `POST /attendance/class` takes `{ lessonId, faceCount }`.
 - `POST /attendance/photos` takes a form with `lessonId`, `photoNos` (`[0]`), `numbers` (`[{ number, photoNo, faceNo, box }]`, one for every face) and one JPEG in `photos`.
 
-**The attendance sheet file** has the columns ID number, name, attendance, how it was decided and a note for flagged students. Every cell is written as text, from right to left (ADR-6).
+**The attendance sheet file** has the columns email, name, attendance, how it was decided and a note for flagged students. On the screen the email shows under the name. Every cell is written as text, from right to left (ADR-6).
 
 ## 4. Sequence diagrams for key flows
 

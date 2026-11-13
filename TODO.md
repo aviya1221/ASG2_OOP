@@ -310,7 +310,7 @@ Lecturer's definition of done: **a feature is not done until its docs and tests 
   - [x] Documents: SRS
   - [x] Documents: use cases
   - [x] Documents: tools report (a decision in place of ADR-1)
-  - [ ] Documents: SDD
+  - [x] Documents: SDD
   - [x] Documents: EDD-Attendance
   - [x] Documents: UI decisions, app README, the list of what is left for later, and a note on the old attendance mock
   - [ ] Documents: STD
@@ -321,7 +321,8 @@ Lecturer's definition of done: **a feature is not done until its docs and tests 
   - [x] Scripts and demo data by email
   - [x] Browser tests by email
   - [x] Documents: SRS, use cases, tools report and app README
-  - [ ] Documents: EDD and STD
+  - [x] Documents: SDD and EDD
+  - [ ] Documents: STD
 - [ ] Unit tests for the core classes (per the STP, step 8)
 - [x] Test automation: GitHub Actions runs the type check and the unit, integration and browser tests on every push
 - [x] Test IDs in the test names, and a script that writes Passed or Failed into the traceability matrix
