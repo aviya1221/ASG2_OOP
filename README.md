@@ -77,7 +77,23 @@ In-person lessons run on scattered tools, each with its own login or room code. 
 
 ## Quick start
 
-_TODO: how to install and run the app, and the public URL._
+**Use it:** open <https://lesson-tabs.netlify.app> on a phone. The first time, type the email the admin added and choose a password.
+
+**Run it on a computer** (Node.js 22 and Docker):
+
+```bash
+git clone https://github.com/aviya1221/ASG2_OOP.git
+cd ASG2_OOP/app
+npm install
+npm --prefix server install
+npm --prefix client install
+npm run db:start                          # the database, in Docker
+npm run db:users                          # made-up accounts
+cp client/.env.example client/.env.local  # then add the public key from: npx supabase status
+npm --prefix client run dev               # opens on http://localhost:5173
+```
+
+Sign in as `300000001@users.lesson.invalid` (a student) with the password `local-test-password`. Attendance, the lesson summary and the homework review also need the server: see [app/README.md](app/README.md#run-locally).
 
 ## Usage example
 

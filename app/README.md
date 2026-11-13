@@ -58,7 +58,7 @@ To call Gemini, copy `server/.env.example` to `server/.env`, add a key from <htt
 
 Attendance also needs the server: copy `server/.env.example` to `server/.env`, add the values from `npx supabase status`, and run `npm --prefix server run dev`.
 
-The product is not deployed yet.
+The pilot runs at <https://lesson-tabs.netlify.app>.
 
 ## Tests
 
