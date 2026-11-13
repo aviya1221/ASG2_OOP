@@ -119,7 +119,7 @@ describe("AttendanceService.sharePhotos", () => {
     repository.round = { lessonId: "L1", faceCount: 2, expiresAt: new Date(NOW.getTime() - 1) };
   });
 
-  it("saves the photo for 24 hours and tells the students who confirmed", async () => {
+  it("TC-011 saves the photo for 24 hours and tells the students who confirmed", async () => {
     const { expiresAt } = await service.sharePhotos("L1", "T1", FILES, NUMBERS);
     assert.equal(expiresAt.getTime() - NOW.getTime(), 24 * 3_600_000);
     assert.deepEqual(repository.shared?.numbers, NUMBERS);
@@ -127,7 +127,7 @@ describe("AttendanceService.sharePhotos", () => {
     assert.deepEqual(toldToPick, [["S1", "S2", "S3"]]);
   });
 
-  it("refuses another teacher, a share within the 4 minutes, no photo, and a second share", async () => {
+  it("TC-011 refuses another teacher, a share within the 4 minutes, no photo, and a second share", async () => {
     await assert.rejects(service.sharePhotos("L1", "T2", FILES, NUMBERS), { status: 403, code: "not_the_teacher" });
 
     repository.round = { lessonId: "L1", faceCount: 2, expiresAt: new Date(NOW.getTime() + 1) };
@@ -141,19 +141,19 @@ describe("AttendanceService.sharePhotos", () => {
     await assert.rejects(service.sharePhotos("L1", "T1", FILES, NUMBERS), { status: 409, code: "already_shared" });
   });
 
-  it("refuses to share when no more students confirmed than there are faces", async () => {
+  it("TC-011 refuses to share when no more students confirmed than there are faces", async () => {
     repository.confirmed = ["S1", "S2"];
     await assert.rejects(service.sharePhotos("L1", "T1", FILES, NUMBERS), { status: 409, code: "no_need" });
     assert.equal(repository.shared, null);
   });
 
-  it("shares a photo with no face, so a student can say they are not in it", async () => {
+  it("TC-011 shares a photo with no face, so a student can say they are not in it", async () => {
     repository.round = { lessonId: "L1", faceCount: 0, expiresAt: new Date(NOW.getTime() - 1) };
     await service.sharePhotos("L1", "T1", FILES, []);
     assert.deepEqual(repository.shared?.numbers, []);
   });
 
-  it("refuses a photo and numbers that do not fit each other", async () => {
+  it("TC-011 refuses a photo and numbers that do not fit each other", async () => {
     const refused: [SharedPhotoFile[], PhotoNumber[], string][] = [
       [[], NUMBERS, "bad_photos"],
       [[...FILES, ...FILES], NUMBERS, "bad_photos"],
@@ -175,7 +175,7 @@ describe("AttendanceService.sharePhotos", () => {
 });
 
 describe("AttendanceService.removeExpiredPhotos", () => {
-  it("deletes the files whose time is over", async () => {
+  it("TC-023 deletes the files whose time is over", async () => {
     assert.equal(await service.removeExpiredPhotos(), 1);
     assert.deepEqual(repository.removed, ["L0/0-a.jpg"]);
   });

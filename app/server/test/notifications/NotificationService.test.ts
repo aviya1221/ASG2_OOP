@@ -33,7 +33,7 @@ describe("NotificationService", () => {
     assert.deepEqual(deleted, ["https://push/gone"]);
   });
 
-  it("tells only the chosen students that the class photo is shared", async () => {
+  it("TC-016 tells only the chosen students that the class photo is shared", async () => {
     const asked: string[][] = [];
     const messages: string[] = [];
     const service = new NotificationService(

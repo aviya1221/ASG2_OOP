@@ -208,7 +208,7 @@ describe("the calls of attendance", () => {
     ]);
   });
 
-  it("the teacher shares the photo only after the 4 minutes, only when more confirmed than the faces, once, and with a number on every face", async () => {
+  it("TC-011 the teacher shares the photo only after the 4 minutes, only when more confirmed than the faces, once, and with a number on every face", async () => {
     const lessonId = await newLesson();
     await photograph(lessonId, 1);
     await confirmAll(lessonId, "S1", "S2");
@@ -237,7 +237,7 @@ describe("the calls of attendance", () => {
     assert.deepEqual([notNeeded.status, notNeeded.json.error], [409, "no_need"]);
   });
 
-  it("refuses a file that is not a JPEG", async () => {
+  it("TC-012 refuses a file that is not a JPEG", async () => {
     const lessonId = await newLesson();
     await photograph(lessonId, 1);
     await confirmAll(lessonId, "S1", "S2");
@@ -246,7 +246,7 @@ describe("the calls of attendance", () => {
     assert.deepEqual([status, json.error], [400, "bad_photos"]);
   });
 
-  it("only a student who confirmed picks a number and sees the photo; 'not in the photo' waits for the teacher", async () => {
+  it("TC-013 only a student who confirmed picks a number and sees the photo; 'not in the photo' waits for the teacher", async () => {
     const lessonId = await newLesson();
     await photograph(lessonId, 1);
     await confirmAll(lessonId, "S1", "S2");
@@ -278,7 +278,7 @@ describe("the calls of attendance", () => {
     assert.ok((await (await signedIn("S51")).storage.from("class-photos").download(path)).error, "a student of another course");
   });
 
-  it("two picks of one number go to the teacher, who approves one, and the other is rejected and flagged", async () => {
+  it("TC-019 two picks of one number go to the teacher, who approves one, and the other is rejected and flagged", async () => {
     const lessonId = await newLesson();
     await photograph(lessonId, 2);
     await confirmAll(lessonId, "S1", "S2", "S3");
@@ -311,7 +311,20 @@ describe("the calls of attendance", () => {
     assert.ok(decided.data?.every((row) => row.decided_at));
   });
 
-  it("deletes a shared photo after its time; then a student who confirmed and did not pick is absent", async () => {
+  it("TC-020 a number that only one student picked counts at once, with no decision by the teacher", async () => {
+    const lessonId = await newLesson();
+    await photograph(lessonId, 2);
+    await confirmAll(lessonId, "S1", "S2", "S3");
+    await endConfirming(lessonId);
+    assert.equal((await share("T1", lessonId, numbersFor(2))).status, 201);
+    assert.equal((await pick("S2", lessonId, 2)).error, null);
+    assert.deepEqual(await sheet(lessonId, "S2", "S3"), [
+      { attendance: "present", decided_by: "photo_number" },
+      { attendance: "pending", decided_by: null },
+    ]);
+  });
+
+  it("TC-023 deletes a shared photo after its time; then a student who confirmed and did not pick is absent", async () => {
     const lessonId = await newLesson();
     await photograph(lessonId, 1);
     await confirmAll(lessonId, "S1", "S2");
@@ -330,7 +343,7 @@ describe("the calls of attendance", () => {
     assert.deepEqual(await sheet(lessonId, "S2"), [{ attendance: "absent", decided_by: null }]);
   });
 
-  it("the teacher changes a student's attendance at any time, and can bring back the automatic result", async () => {
+  it("TC-024 the teacher changes a student's attendance at any time, and can bring back the automatic result", async () => {
     const lessonId = await newLesson();
     const teacher = await signedIn("T1");
     const change = (client: typeof teacher, student: string, present: boolean) =>
@@ -355,7 +368,7 @@ describe("the calls of attendance", () => {
     assert.deepEqual(await sheet(lessonId, "S1"), [{ attendance: "present", decided_by: "confirmation" }]);
   });
 
-  it("the page cannot reach the closed tables or the server's functions", async () => {
+  it("TC-026 the page cannot reach the closed tables or the server's functions", async () => {
     const s1 = await signedIn("S1");
     assert.deepEqual((await s1.from("push_subscriptions").select("endpoint")).data, []);
     assert.ok((await s1.from("attendance_status").select("*")).error, "the status of every student is closed");
@@ -371,7 +384,7 @@ describe("the calls of attendance", () => {
     assert.equal((await secret.rpc("run_minute_jobs")).error, null);
   });
 
-  it("no face data is kept: the tables of face recognition are gone", async () => {
+  it("TC-026 no face data is kept: the tables of face recognition are gone", async () => {
     for (const table of ["face_registrations", "face_replacements", "class_faces", "face_sightings", "attendance_results"]) {
       assert.ok((await secret.from(table).select("*").limit(1)).error, table);
     }

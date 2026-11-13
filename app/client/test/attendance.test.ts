@@ -26,7 +26,7 @@ describe("sheetCells", () => {
     expect(cells).toEqual(["dana@example.com", "=דנה", "נוכח", "מספר בתמונה", "בחירת מספר שנדחתה בקורס"]);
   });
 
-  it("names every result and every way it was decided", () => {
+  it("TC-021 names every result and every way it was decided", () => {
     const cells = sheetCells([
       { ...ROW, attendance: "absent", decidedBy: null, flagged: false },
       { ...ROW, attendance: "present", decidedBy: "confirmation" },
@@ -45,7 +45,7 @@ describe("sheetCells", () => {
 });
 
 describe("numberFaces", () => {
-  it("puts a number on every face, from left to right", () => {
+  it("TC-011 puts a number on every face, from left to right", () => {
     const numbers = numberFaces([
       [300, 0, 40, 40],
       [10, 0, 40, 40],
@@ -62,18 +62,18 @@ describe("numberFaces", () => {
 });
 
 describe("countText", () => {
-  it("says that every student who confirmed is present when no more confirmed than the faces", () => {
+  it("TC-010 says that every student who confirmed is present when no more confirmed than the faces", () => {
     expect(countText(38, 41)).toBe("38 סטודנטים אישרו, ובתמונה נמצאו 41 פרצופים. כל מי שאישר מסומן נוכח.");
     expect(countText(1, 1)).toBe("סטודנט אחד אישר, ובתמונה נמצא פרצוף אחד. כל מי שאישר מסומן נוכח.");
   });
 
-  it("asks every student who confirmed to pick a number when more confirmed than the faces", () => {
+  it("TC-010 asks every student who confirmed to pick a number when more confirmed than the faces", () => {
     expect(countText(42, 41)).toBe("42 סטודנטים אישרו, אבל בתמונה נמצאו רק 41 פרצופים. כל מי שאישר צריך לבחור את המספר שלו בתמונת הכיתה.");
     expect(countText(2, 1)).toBe("2 סטודנטים אישרו, אבל בתמונה נמצא רק פרצוף אחד. כל מי שאישר צריך לבחור את המספר שלו בתמונת הכיתה.");
     expect(countText(1, 0)).toBe("סטודנט אחד אישר, אבל בתמונה לא נמצא אף פרצוף. כל מי שאישר צריך לבחור את המספר שלו בתמונת הכיתה.");
   });
 
-  it("says when no student confirmed, also while the minutes run", () => {
+  it("TC-010 says when no student confirmed, also while the minutes run", () => {
     expect(countText(0, 41)).toBe("אף סטודנט לא אישר. בתמונה נמצאו 41 פרצופים.");
     expect(progressText(0, 41)).toBe("עוד אף סטודנט לא אישר. בתמונה נמצאו 41 פרצופים.");
     expect(progressText(12, 41)).toBe("עד עכשיו 12 סטודנטים אישרו. בתמונה נמצאו 41 פרצופים.");
@@ -81,7 +81,7 @@ describe("countText", () => {
 });
 
 describe("claimText", () => {
-  it("tells the student where their pick stands", () => {
+  it("TC-019 tells the student where their pick stands", () => {
     expect(claimText({ number: 21, status: "pending", contested: false })).toBe("נקלט");
     expect(claimText({ number: 21, status: "pending", contested: true })).toBe("הועבר למרצה להמשך טיפול");
     expect(claimText({ number: null, status: "pending", contested: false })).toBe("ממתין להחלטת המרצה");
@@ -89,7 +89,7 @@ describe("claimText", () => {
     expect(claimText({ number: 21, status: "rejected", contested: false })).toBe("נדחה");
   });
 
-  it("names the pick, or the request of a student who is not in the photo", () => {
+  it("TC-019 names the pick, or the request of a student who is not in the photo", () => {
     expect(claimTitle({ number: 21, status: "pending", contested: false })).toBe("בחרת את מספר 21");
     expect(claimTitle({ number: null, status: "pending", contested: false })).toBe("ביקשת לסמן שאינך מופיע בתמונה");
   });
