@@ -114,7 +114,7 @@ Before running on a computer, copy the two example settings files, `app/client/.
 
 ## Running the tests
 
-_TODO: the command that runs the tests._
+The automatic tests check that the code still works. Each group runs with one command in `app/`, and GitHub runs them all on every push. The commands: [app/README.md](app/README.md#tests).
 
 ## Repository structure
 
