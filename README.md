@@ -68,7 +68,12 @@ In-person lessons run on scattered tools, each with its own login or room code. 
 
 ## Scope
 
-_TODO: define what is in scope and out of scope, and which features the pilot includes versus design-only._
+**In the pilot (built and running):**
+
+- Sign-in by email, and an admin who builds the courses and the weekly timetable.
+- All five features, none of them design-only: attendance, the forum (comments, suggestions, polls and forms), the lesson summary and the homework review, each under its lesson.
+
+**Out of scope:** links to Moodle, Zoom or systems with personal information, an app to install from a store, and recognising each student by face ([ADR-10](docs/02-tools-report.md#adr-10-attendance-by-confirmation-checked-against-a-face-count)).
 
 ## Team
 

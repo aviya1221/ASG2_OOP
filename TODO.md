@@ -36,8 +36,8 @@ The commit history is part of the grade, so commit small and often.
 - [x] Add this TODO roadmap
 - [x] Add the folder structure for all deliverables (`docs/`, `app/`)
 - [ ] Add team members (names + GitHub usernames) to the README
-- [ ] Define the scope: in scope / out of scope (no Moodle, Zoom or personal-info integration)
-- [ ] Decide which of the 5 features are implemented in the demo and which are design-only
+- [x] Define the scope: in scope / out of scope (no Moodle, Zoom or personal-info integration)
+- [x] Decide which of the 5 features are implemented in the demo and which are design-only
 - [x] Polls (F3): agreed build strategy and reused code sources → [docs/features/F3-polls-strategy.md](docs/features/F3-polls-strategy.md)
 - [x] Attendance (F1): interactive mock of the agreed flow (Hebrew) → [docs/assets/F1-attendance-flow-demo.html](docs/assets/F1-attendance-flow-demo.html)
 - [x] Homework review (F5): agreed approach and decisions → [docs/features/F5-homework-review-strategy.md](docs/features/F5-homework-review-strategy.md)
