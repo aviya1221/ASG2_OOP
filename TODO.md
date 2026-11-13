@@ -298,7 +298,7 @@ Lecturer's definition of done: **a feature is not done until its docs and tests 
   - [x] Client: the teacher sees the face count and shares the photo with numbers
   - [x] Client: the student picks a number and the teacher approves
   - [x] Tests: picking a number instead of row and seat
-- [ ] Attendance: students confirm they were in the lesson, and the class photo only counts faces (2026-11-12, replaces face recognition)
+- [x] Attendance: students confirm they were in the lesson, and the class photo only counts faces (2026-11-12, replaces face recognition)
   - [x] Decisions note: the new attendance flow → [docs/features/F1-attendance-strategy.md](docs/features/F1-attendance-strategy.md)
   - [x] Database: confirmations, the face count, picks by everyone who confirmed and the teacher's changes; face tables removed
   - [x] Server: the face count, the rule of more confirmations than faces, and sharing the photo only then
@@ -313,8 +313,8 @@ Lecturer's definition of done: **a feature is not done until its docs and tests 
   - [x] Documents: SDD
   - [x] Documents: EDD-Attendance
   - [x] Documents: UI decisions, app README, the list of what is left for later, and a note on the old attendance mock
-  - [ ] Documents: STD
-- [ ] Users are identified by email instead of ID number (2026-11-13)
+  - [x] Documents: STD
+- [x] Users are identified by email instead of ID number (2026-11-13)
   - [x] Database: an internal id and an email for each person, courses and sign-in by email
   - [x] Server: the signed-in person by the internal id
   - [x] Client: sign-in, the admin's course form and the attendance sheet by email
@@ -322,7 +322,7 @@ Lecturer's definition of done: **a feature is not done until its docs and tests 
   - [x] Browser tests by email
   - [x] Documents: SRS, use cases, tools report and app README
   - [x] Documents: SDD and EDD
-  - [ ] Documents: STD
+  - [x] Documents: STD
 - [ ] Unit tests for the core classes (per the STP, step 8)
 - [x] Test automation: GitHub Actions runs the type check and the unit, integration and browser tests on every push
 - [x] Test IDs in the test names, and a script that writes Passed or Failed into the traceability matrix

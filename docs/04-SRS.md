@@ -140,7 +140,7 @@ The product runs in a web browser on a phone or a computer. The teacher's phone 
 | REQ-11 | The system shall ... | Must | D-1 |
 -->
 
-#### F0: Accounts, timetable and lesson page, REQ-01 to REQ-09, REQ-71 and REQ-72
+#### F0: Accounts, timetable and lesson page, REQ-01 to REQ-06, REQ-71 and REQ-72
 
 | ID | Requirement | Priority | Source |
 |----|-------------|----------|--------|
@@ -150,9 +150,6 @@ The product runs in a web browser on a phone or a computer. The teacher's phone 
 | REQ-04 | The system shall show each teacher and each student only the lessons of their own courses. | Must | D-1 to D-5 |
 | REQ-05 | The system shall give each student access to their lessons with no room code or join step. | Must | D-1 to D-5 |
 | REQ-06 | The system shall show each lesson as one page with three tabs: attendance, forum and homework. | Must | D-1 to D-5 |
-| REQ-07 | Withdrawn on 2026-11-12, when personal face recognition was removed ([F1 decisions](features/F1-attendance-strategy.md)). It said: the system shall let a student register their face once, from 1 photo taken on their own phone. | Withdrawn | D-1 |
-| REQ-08 | Withdrawn on 2026-11-12, when personal face recognition was removed ([F1 decisions](features/F1-attendance-strategy.md)). It said: the system shall let a student opt out of face recognition. | Withdrawn | D-1 |
-| REQ-09 | Withdrawn on 2026-11-12, when personal face recognition was removed ([F1 decisions](features/F1-attendance-strategy.md)). It said: the system shall require a teacher's approval before a student replaces their registered face. | Withdrawn | D-1 |
 | REQ-71 | The system shall show the name and role of the signed-in user at the top of every screen. | Must | D-1 to D-5 |
 | REQ-72 | The system shall show each teacher and each student their lessons as a weekly timetable, from which the lesson happening now, or else the next one, opens in one tap. | Must | D-1 to D-5 |
 
@@ -331,18 +328,15 @@ See [05-use-cases.md](05-use-cases.md).
 | REQ-04 Users see only their own lessons | UC-08 | SDD §2.2 | TC-004 | Passed |
 | REQ-05 No room code or join step | UC-08 | SDD §2.2 | TC-005 | Passed |
 | REQ-06 Lesson page with three tabs | UC-08 | SDD §2.1 | TC-005 | Passed |
-| REQ-07 Register a face (withdrawn) | None | None | None | Withdrawn |
-| REQ-08 Opt out of face recognition (withdrawn) | None | None | None | Withdrawn |
-| REQ-09 Teacher approves replacing a face (withdrawn) | None | None | None | Withdrawn |
-| REQ-10 Teacher photographs the class and sends the face count | UC-01 | SDD §2.3, EDD-Attendance | TC-014, TC-015, TC-118 | Not run |
+| REQ-10 Teacher photographs the class and sends the face count | UC-01 | SDD §2.3, EDD-Attendance | TC-014, TC-015, TC-100, TC-118 | Not run |
 | REQ-11 Notify the students | UC-01 | SDD §2.9, EDD-Attendance | TC-016, TC-118 | Not run |
 | REQ-12 Confirm within 4 minutes of the photo | UC-01 | SDD §2.4, EDD-Attendance | TC-017, TC-100, TC-118 | Not run |
-| REQ-13 One attendance result per student | UC-01 | SDD §2.4, EDD-Attendance | TC-021 | Not run |
-| REQ-14 Share the photo with numbers only when needed | UC-01 | SDD §2.4, EDD-Attendance | None yet | Gap |
-| REQ-15 Shared photo for 24 hours, only to those who confirmed | UC-01 | SDD §2.4, EDD-Attendance | None yet | Gap |
-| REQ-16 Pick a number or say "not in the photo" | UC-01 | SDD §2.4, EDD-Attendance | None yet | Gap |
-| REQ-17 The teacher decides shared numbers and "not in the photo" | UC-01 | SDD §2.4, EDD-Attendance | None yet | Gap |
-| REQ-18 Attendance sheet in the app | UC-01 | SDD §2.4, EDD-Attendance | TC-027 | Passed |
+| REQ-13 One attendance result per student | UC-01 | SDD §2.4, EDD-Attendance | TC-010, TC-017, TC-018, TC-019, TC-020, TC-021, TC-026 | Passed |
+| REQ-14 Share the photo with numbers only when needed | UC-01 | SDD §2.4, EDD-Attendance | TC-010, TC-011, TC-012, TC-022, TC-025 | Passed |
+| REQ-15 Shared photo for 24 hours, only to those who confirmed | UC-01 | SDD §2.4, EDD-Attendance | TC-013, TC-023, TC-025, TC-026 | Passed |
+| REQ-16 Pick a number or say "not in the photo" | UC-01 | SDD §2.4, EDD-Attendance | TC-013, TC-020, TC-025 | Passed |
+| REQ-17 The teacher decides shared numbers and "not in the photo" | UC-01 | SDD §2.4, EDD-Attendance | TC-013, TC-019, TC-025 | Passed |
+| REQ-18 Attendance sheet in the app | UC-01 | SDD §2.4, EDD-Attendance | TC-021, TC-027 | Passed |
 | REQ-19 Download the attendance sheet | UC-01 | SDD §2.4, EDD-Attendance | TC-028 | Passed |
 | REQ-20 Separate forum per lesson | UC-02 | SDD §2.5, EDD-Forum | TC-040 | Passed |
 | REQ-21 List forums by lecture number | UC-02 | SDD §2.5, EDD-Forum | TC-041 | Passed |
@@ -400,7 +394,7 @@ See [05-use-cases.md](05-use-cases.md).
 | REQ-73 Summary shown to the class only after publishing | UC-04 | SDD §2.7, EDD-LessonSummary | TC-080, TC-143 | Passed |
 | REQ-74 Teacher deletes a homework | UC-05 | SDD §2.8, EDD-HomeworkReview | TC-142 | Passed |
 | REQ-75 Course homework in every lesson | UC-05 | SDD §2.8, EDD-HomeworkReview | TC-144 | Passed |
-| REQ-76 The teacher changes a student's attendance | UC-01 | SDD §2.4, EDD-Attendance | None yet | Gap |
+| REQ-76 The teacher changes a student's attendance | UC-01 | SDD §2.4, EDD-Attendance | TC-024 | Passed |
 | NFR-01 Hidden instructions do not raise the score | UC-05 | SDD §2.8, EDD-HomeworkReview | TC-140 | Passed |
 | NFR-02 Forum and poll updates within 2 s | UC-02, UC-03 | SDD §2.11, EDD-Forum, EDD-Polls | TC-110 | Not run |
 | NFR-03 Confirmation saved within 2 s | UC-01 | SDD §2.4, EDD-Attendance | TC-111 | Not run |
@@ -409,8 +403,8 @@ See [05-use-cases.md](05-use-cases.md).
 | NFR-06 Report within 3 minutes | UC-05 | SDD §2.8, EDD-HomeworkReview | TC-141 | Passed |
 | NFR-07 Supported browsers | All | SDD §2.1 | TC-114 | Not run |
 | NFR-08 Service key stays on the server | All | SDD §2.10 | TC-115 | Not run |
-| NFR-09 Shared photo deleted after 24 hours | UC-01 | SDD §2.4, EDD-Attendance | None yet | Gap |
-| NFR-10 The teacher's phone deletes the class photo | UC-01 | SDD §2.3, EDD-Attendance | None yet | Gap |
+| NFR-09 Shared photo deleted after 24 hours | UC-01 | SDD §2.4, EDD-Attendance | TC-023 | Passed |
+| NFR-10 The teacher's phone deletes the class photo | UC-01 | SDD §2.3, EDD-Attendance | TC-029 | Passed |
 | NFR-11 99% availability in the pilot | All | SDD §5 | TC-116 | Not run |
 | NFR-12 Fits every screen width | All | SDD §2.1 | TC-117 | Not run |
 | NFR-13 Long actions keep running between pages | UC-01, UC-04, UC-05 | SDD §2.1 | TC-119 | Passed |

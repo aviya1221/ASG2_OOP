@@ -79,17 +79,15 @@ has a unit-test table per EDD class (A.3). Test case IDs: TC-001, TC-002, ...
 
 | EDD | Class | Method | What is checked | Test cases |
 |-----|-------|--------|-----------------|------------|
-| EDD-Attendance | `FaceEngine` | `findFaces`, `makePrint` | A prepared photo gives the known faces, and 128 numbers of length 1 | TC-010, TC-011, TC-014 |
-| EDD-Attendance | `FaceStore` | `save`, `load` | What is saved comes back unchanged | TC-010 |
-| EDD-Attendance | `AttendanceResponder` | `respondToOpenRounds` | One response per open round, and none after opting out | TC-012, TC-017 |
-| EDD-Attendance | `AttendanceSheet` | `load`, `download` | The columns, and every cell as text | TC-028 |
-| EDD-Attendance | `AttendanceRoutes` | `registerFace`, `startRound`, `respond`, `subscribe` | A wrong role, a wrong face-print and a closed round get the right error | TC-013, TC-015, TC-100 |
-| EDD-Attendance | `AttendanceService` | `startRound`, `respond`, `registerFace` | The order of the decisions, one comparison per student, and the face-print overwritten | TC-018, TC-022, TC-029 |
-| EDD-Attendance | `FaceMatcher` | `best` | The highest score across all the photos of the round | TC-018 |
-| EDD-Attendance | `AttendanceRules` | `decide` | Every branch, and the threshold itself | TC-018 |
-| EDD-Attendance | `ClassFaceCache` | `get`, `put` | Returns nothing after the end of the hour | TC-100 |
-| EDD-Attendance | `AttendanceRepository` | `recordMatch`, `saveRound`, `findHash` | Two students on one face, also at the same moment | TC-019, TC-020 |
-| EDD-Attendance | `NotificationService` | `subscribe`, `notifyCourse` | Only the course, and an expired subscription is removed | TC-016 |
+| EDD-Attendance | `FaceEngine` | `findFaces` | A generated photo of three faces gives three faces | TC-014, TC-029 |
+| EDD-Attendance | `ClassPhotoStore` | `save`, `load`, `remove` | The photo waits on the phone during the 4 minutes, and leaves it when shared or not needed | TC-029 |
+| EDD-Attendance | `NumberedPhoto` | `numberFaces`, `drawNumbers` | A number on every face, from left to right | TC-011 |
+| EDD-Attendance | `AttendanceSheet` | `load`, `download` | The columns, a word for every result, and every cell as text | TC-021, TC-028 |
+| EDD-Attendance | `AttendanceRoutes` | `startRound`, `sharePhotos`, `subscribe` | A wrong role, a wrong face count, a file that is not a JPEG and a share with no need get the right error | TC-012, TC-015 |
+| EDD-Attendance | `AttendanceService` | `startRound`, `sharePhotos`, `removeExpiredPhotos` | Only the face count is saved, the rules of sharing, and deleting expired photos | TC-011, TC-014, TC-015, TC-023 |
+| EDD-Attendance | `AttendanceRules` | `needsNumbers` | More confirmations than faces, and only then | TC-010 |
+| EDD-Attendance | `AttendanceRepository` | `saveRound`, `confirmationCount`, `saveSharedPhotos` | The 4 minutes, the count of confirmations, and the shared photo with its numbers | TC-011, TC-100 |
+| EDD-Attendance | `NotificationService` | `subscribe`, `notifyCourse`, `notifyPhotoShared` | Only the course, only the students who confirmed, and an expired subscription is removed | TC-016 |
 | EDD-Forum | `ForumApi` | `post`, `remove`, `setTopic`, `watch` | Calls the right function, and reloads after a lost connection | TC-042, TC-044, TC-049 |
 | EDD-Forum | `ForumTab` | `open`, `send` | The text stays in the box on failure | TC-051 |
 | EDD-Forum | `ConversationWindow` | `open`, `close` | Fills a phone screen, and the user can write | TC-050 |
@@ -118,7 +116,7 @@ has a unit-test table per EDD class (A.3). Test case IDs: TC-001, TC-002, ...
 | SDD §2.1 | `TopBar` | `TopBar`, `parentOf` | The name and role, no back arrow on the first screen, and going one level up | TC-007 |
 | SDD §2.1 | Timetable functions | `weekStartOf`, `lessonsOfWeek`, `nowOrNext` | The week starts on the Sunday in Israel, each lesson under its day, and the lesson of the Now card | TC-008 |
 | SDD §2.1 | `BackgroundTasks` | `start`, `useTask`, `useEndedCount` | An action goes on away from its screen, a failure stays until the next try, and closing the page asks first | TC-119 |
-| Domain model | `User`, `Student`, `Teacher`, `Admin`, `Course`, `Lesson`, `FaceRegistration`, `AttendanceRound`, `ClassFace`, `AttendanceResult`, `SeatRequest`, `ForumMessage`, `Survey`, `Question`, `Answer`, `LessonSummary`, `Homework`, `ReviewGuide`, `HomeworkCheck`, `PushSubscription` | Rows in the database | Keys and access rules | TC-003, TC-004, TC-046, TC-063 |
+| Domain model | `User`, `Student`, `Teacher`, `Admin`, `Course`, `Lesson`, `AttendanceRound`, `Confirmation`, `SharedPhoto`, `PhotoNumber`, `NumberPick`, `AttendanceDecision`, `ForumMessage`, `Survey`, `Question`, `Answer`, `LessonSummary`, `Homework`, `ReviewGuide`, `HomeworkCheck`, `PushSubscription` | Rows in the database | Keys and access rules | TC-003, TC-004, TC-026, TC-046, TC-063 |
 
 ### A.4 Approach and tools
 
@@ -135,9 +133,9 @@ Everything that can run without a real phone or a limited service is automated. 
 
 - **Local and on every push:** Node.js 22, Docker and the Supabase CLI, with a fresh database for each run.
 - **Before a release:** the deployed site and server, one Android phone with Chrome and one iPhone with Safari.
-- **Users:** admin `A1`, teachers `T1` (course A) and `T2` (course B), students `S1` to `S50` in course A and `S51` in course B. All the names and ID numbers are made up.
+- **Users:** admin `A1`, teachers `T1` (course A) and `T2` (course B), students `S1` to `S50` in course A and `S51` in course B. Each of them signs in with an email made of their internal id at an address that cannot exist. All the names and emails are made up.
 - **Lessons:** `L1` of course A, in progress. `L2` of course A, ended.
-- **Face data:** face-prints are generated numbers with a known similarity, and photos are generated pictures of people who do not exist. Automated tests use no photo of a real person.
+- **Faces:** photos are generated pictures of people who do not exist, drawn into a class photo. Automated tests use no photo of a real person, and no face-print exists.
 
 ### A.6 Entry and exit criteria
 
@@ -148,7 +146,7 @@ Everything that can run without a real phone or a limited service is automated. 
 - Every automated test passes on the commit of the release.
 - Every manual test in Part B has been run, and its result recorded.
 - Every requirement has a test case, and none has the status Gap or Failed.
-- Line coverage is at least 80% on the server and in the client logic, and 100% in `AttendanceRules` and `FaceMatcher`.
+- Line coverage is at least 80% on the server and in the client logic, and 100% in `AttendanceRules` and `AttendanceService`.
 - No open defect remains against a requirement of priority Must.
 
 ### A.7 Schedule, roles and risks
@@ -193,7 +191,7 @@ Everything that can run without a real phone or a limited service is automated. 
 - Verifies: REQ-02, UC-07
 - Preconditions: `A1` is signed in, and course number 101 does not exist.
 - Steps: 1. Fill in the form for a new course and save. 2. Save the same number again.
-- Input data: Number 101, a name, teacher `T1`, weekly hours, a first date, 13 weeks and 3 students.
+- Input data: Number 101, a name, the email and name of `T1`, weekly hours, a first date, 13 weeks, and the email and name of 3 students.
 - Expected result: The course and its lessons appear in the timetable. The second save is refused and shows what to fix.
 - Automation: Browser
 
@@ -224,13 +222,13 @@ Everything that can run without a real phone or a limited service is automated. 
 - Expected result: The lesson page opens with no code or join step, with the tabs attendance, forum and homework.
 - Automation: Browser
 
-### TC-006: A first sign-in works only for someone on the list, and only once
+### TC-006: A first sign-in by email works only for an email on the list, and only once
 
 - Verifies: REQ-01, UC-08
 - Preconditions: One person is on the list with no account, and another is not on the list.
 - Steps: 1. The first person chooses a password. 2. The first person chooses a password again. 3. The second person chooses a password.
-- Input data: Two ID numbers and a password.
-- Expected result: The account is created and linked to the person. Steps 2 and 3 are refused.
+- Input data: Two emails and a password.
+- Expected result: The account is created and linked to the person by the email, and a new person gets an internal id of their own. Steps 2 and 3 are refused, and an email that is not an address in small letters is not saved.
 - Automation: Integration
 
 ### TC-007: The name and role of the user on every screen
@@ -253,185 +251,185 @@ Everything that can run without a real phone or a limited service is automated. 
 
 ### Attendance
 
-### TC-010: Register a face from one photo
+### TC-010: More confirmations than faces, and only then, asks for numbers
 
-- Verifies: REQ-07, UC-06
-- Preconditions: `S1` has no registered face.
-- Steps: 1. Give the page the photo. 2. Record every request that leaves the browser.
-- Input data: A generated photo of one face.
-- Expected result: The server receives only a hash of 64 hexadecimal characters. No request carries the photo or the face-print, and `my_face_status` shows that the student is registered.
-- Automation: Browser
-
-### TC-011: Ask for another photo when no face is found
-
-- Verifies: REQ-07, UC-06
-- Preconditions: `S1` has no registered face.
-- Steps: 1. Give the page the photo.
-- Input data: A photo with no face.
-- Expected result: The page asks for another photo, and nothing is sent.
-- Automation: Browser
-
-### TC-012: Opt out of face recognition
-
-- Verifies: REQ-08, UC-06
-- Preconditions: `S1` has no registered face.
-- Steps: 1. Press the opt-out button. 2. Start a round in `L1`. 3. Open the site as `S1`.
-- Input data: None.
-- Expected result: `my_face_status` shows the opt-out, no hash exists, and no attendance response is sent.
-- Automation: Browser
-
-### TC-013: Replacing a face needs a teacher's approval
-
-- Verifies: REQ-09, UC-06
-- Preconditions: `S1` is registered.
-- Steps: 1. `S1` registers a new hash. 2. `T2` tries to approve it. 3. `T1` approves it.
-- Input data: A new hash.
-- Expected result: Step 1 answers 202, and the saved hash stays the same until step 3. Step 2 is refused, and after step 3 the new hash is saved.
-- Automation: Integration
-
-### TC-014: Send the class photos with no photo leaving the phone
-
-- Verifies: REQ-10, UC-01
-- Preconditions: `L1` is in progress, and `T1` is signed in.
-- Steps: 1. Give the page 3 photos. 2. Record the request to `POST /attendance/class`.
-- Input data: 3 generated photos of a class.
-- Expected result: The request holds only boxes and face-prints of 128 numbers, with no image data. A round opens that ends 60 minutes later.
-- Automation: Browser
-
-### TC-015: Refuse a round outside the lesson, or a second round
-
-- Verifies: REQ-10, UC-01
-- Preconditions: `T1` is signed in.
-- Steps: 1. Send photos for `L2`, which has ended. 2. Send photos for `L1`. 3. Send photos for `L1` again.
-- Input data: Generated face-prints.
-- Expected result: `outside_lesson`, then 201, then `round_exists`.
-- Automation: Integration
-
-### TC-016: Notify every student of the course
-
-- Verifies: REQ-11, UC-01
-- Preconditions: 3 students of course A and `S51` are subscribed, and one subscription answers 410.
-- Steps: 1. Start a round in `L1`, with a fake sender.
-- Input data: Fake subscriptions.
-- Expected result: The sender is called once for each subscription of course A and never for `S51`, and the one that answered 410 is removed.
+- Verifies: REQ-13, REQ-14, UC-01
+- Preconditions: None.
+- Steps: 1. Compare the confirmations with the faces. 2. Read the sentence that the teacher gets.
+- Input data: 40, 41 and 42 confirmations against 41 faces, and 0 and 1 confirmations against 0 faces.
+- Expected result: Numbers are needed only for 42 against 41 and for 1 against 0. The sentence says that every student who confirmed is present, or asks them to pick their number.
 - Automation: Unit
 
-### TC-017: Collect a response when the student opens the site
-
-- Verifies: REQ-12, UC-01
-- Preconditions: A round is open in `L1`, and `S1` is registered in this browser.
-- Steps: 1. `S1` opens the site and touches nothing.
-- Input data: None.
-- Expected result: Exactly one response is sent, and the attendance tab shows the result.
-- Automation: Browser
-
-### TC-018: Decide the result in the agreed order
-
-- Verifies: REQ-13, UC-01
-- Preconditions: A round of generated face-prints.
-- Steps: 1. Respond with each input in turn.
-- Input data: A face-print that does not fit the hash, a best score of 0.3599 and a best score of 0.36.
-- Expected result: `review` with no comparison, then `not_found`, then `present`.
-- Automation: Unit
-
-### TC-019: Two students on one face get Conflict
-
-- Verifies: REQ-13, UC-01
-- Preconditions: A round is open in `L1`.
-- Steps: 1. `S1` responds and matches one face. 2. `S2` responds and matches the same face.
-- Input data: Face-prints built to match the same face.
-- Expected result: After step 1, `S1` is `present`. After step 2, both are `conflict`, and the page of `S1` shows the change.
-- Automation: Integration
-
-### TC-020: Two responses at the same moment cannot both be Present
-
-- Verifies: REQ-13, UC-01
-- Preconditions: A round is open in `L1`.
-- Steps: 1. Send both responses at the same moment, 20 times, each time in a new round.
-- Input data: Face-prints built to match the same face.
-- Expected result: Both are `conflict` every time.
-- Automation: Integration
-
-### TC-021: Show No response after the hour
-
-- Verifies: REQ-13, UC-01
-- Preconditions: A round whose hour is over, and `S3` sent nothing.
-- Steps: 1. Read `attendance_sheet` as `T1`.
-- Input data: None.
-- Expected result: `S3` shows `no_response`. During the hour the same row shows no result yet.
-- Automation: Integration
-
-### TC-022: A second response returns the saved result
-
-- Verifies: REQ-13, UC-01
-- Preconditions: `S1` already has a result.
-- Steps: 1. Respond again.
-- Input data: The same face-print.
-- Expected result: The saved result returns, and the comparison does not run again.
-- Automation: Unit
-
-### TC-023: Request row and seat only when allowed
+### TC-011: Share the photo only after the 4 minutes, only when needed, once, and with a number on every face
 
 - Verifies: REQ-14, UC-01
-- Preconditions: `S1` and `S6` have `not_found`, `S4` opted out and `S5` is `present`.
-- Steps: 1. `S1` asks during the hour. 2. `S1` asks after the hour. 3. `S4` asks during the hour. 4. `S5` asks after the hour. 5. `S6` asks for row 16 after the hour.
-- Input data: Row 3, seat 5, on a map of 15 rows by 20 seats.
-- Expected result: Refused, accepted, accepted, refused, refused.
+- Preconditions: A round of 1 face, with 2 students who confirmed.
+- Steps: 1. Share within the 4 minutes. 2. Share as `T2` and as `S2`. 3. Share with a face that has no number. 4. Share correctly. 5. Share again. 6. Share in a lesson where no more students confirmed than there are faces.
+- Input data: One JPEG, and numbers from left to right.
+- Expected result: Steps 1, 2, 3, 5 and 6 are refused with `round_open`, `not_the_teacher`, `bad_numbers`, `already_shared` and `no_need`. Step 4 saves the photo for 24 hours and tells the students who confirmed.
+- Automation: Unit, Integration
+
+### TC-012: Refuse a shared file that is not a JPEG
+
+- Verifies: REQ-14, UC-01
+- Preconditions: A share that is allowed.
+- Steps: 1. Share a PDF in place of the photo.
+- Input data: The first bytes of a PDF.
+- Expected result: The share is refused with `bad_photos`, and nothing is saved.
 - Automation: Integration
 
-### TC-024: The teacher decides a request
+### TC-013: Only a student who confirmed picks a number and sees the photo
 
-- Verifies: REQ-15, UC-01
-- Preconditions: `S1` and `S2` have requests in `L1`.
-- Steps: 1. `T1` approves the request of `S1`. 2. `T1` rejects the request of `S2`. 3. `T2` tries to decide the request of `S1`.
+- Verifies: REQ-15, REQ-16, REQ-17, UC-01
+- Preconditions: A shared photo of 1 face. `S1` and `S2` confirmed, and `S3` did not.
+- Steps: 1. `S1` picks before the share. 2. After the share, `S3` picks, `S2` picks for `S1`, and `S1` picks a number that is not in the photo. 3. `S1` picks 1, and then picks again. 4. `S2` says that they are not in the photo, and `T1` approves. 5. Each user downloads the photo.
+- Input data: Numbers 1 and 9, and no number.
+- Expected result: Steps 1 and 2, and the second pick of step 3, are refused. `S1` is present by a number in the photo, and `S2` waits until `T1` approves. `S1` and `T1` can download the photo, and `S3` and `S51` cannot.
+- Automation: Integration
+
+### TC-014: Photograph the class, and only the number of faces leaves the phone
+
+- Verifies: REQ-10, UC-01
+- Preconditions: `T1` is in the attendance tab of a lesson in progress, with no round.
+- Steps: 1. Give the page a photo. 2. Send. 3. Record every request that leaves the browser.
+- Input data: A generated photo of three faces.
+- Expected result: The page finds 3 faces. The request holds only the lesson and the count 3, with no image data. A round opens that ends 4 minutes later, and the course is notified.
+- Automation: Unit, Browser
+
+### TC-015: Refuse a photo outside the lesson, a second photo, another teacher and a wrong face count
+
+- Verifies: REQ-10, UC-01
+- Preconditions: `L2` has ended, and a lesson in progress has no round.
+- Steps: 1. Photograph `L2`. 2. Send a face count of -1, 2.5 or 501, or none. 3. Send a count twice. 4. Send a count as `T2` and as `S1`.
+- Input data: Face counts.
+- Expected result: The calls are refused with `outside_lesson`, `bad_count`, `round_exists` and `not_the_teacher`, and with 403 for a student. A refused call saves nothing.
+- Automation: Unit, Integration
+
+### TC-016: Notify the course at the photo, and only the students who confirmed at the share
+
+- Verifies: REQ-11, UC-01
+- Preconditions: Students of course A and course B have subscriptions, and one of them has expired.
+- Steps: 1. Notify the course of `L1`. 2. Notify the students who confirmed.
+- Input data: A fake sender.
+- Expected result: One message goes to each subscription of the course, and the expired one is removed. At the share, only the chosen students get a message that asks them to pick their number.
+- Automation: Unit
+
+### TC-017: A student confirms within the 4 minutes, and is present when no more confirmed than the faces
+
+- Verifies: REQ-12, REQ-13, UC-01
+- Preconditions: A lesson in progress, with one student.
+- Steps: 1. The student opens the tab before the photo. 2. The class is photographed with 3 faces. 3. The student presses "I was in the lesson". 4. The 4 minutes end.
 - Input data: None.
-- Expected result: The sheet shows `S1` as present by row and seat, `S2` keeps the earlier result, and `T2` is refused.
+- Expected result: Before the photo there is no button. Then the button and the time left show, and after the press the page says that the student confirmed. After the 4 minutes the result is Present.
+- Automation: Browser
+
+### TC-018: A student who did not confirm in time is not present
+
+- Verifies: REQ-13, UC-01
+- Preconditions: A lesson whose 4 minutes ended with no confirmation from the student.
+- Steps: 1. The student opens the tab.
+- Input data: None.
+- Expected result: The result is Not present, the page says that the student did not confirm in time, and there is no button.
+- Automation: Browser
+
+### TC-019: Two picks of one number go to the teacher, who approves one, and the other is rejected and flagged
+
+- Verifies: REQ-13, REQ-17, UC-01
+- Preconditions: A shared photo of 2 faces. `S1`, `S2` and `S3` confirmed.
+- Steps: 1. `S1` and `S2` pick 1, and `S3` picks 2. 2. `T2` tries to approve. 3. `T1` approves `S1`.
+- Input data: Numbers 1 and 2.
+- Expected result: Both picks of 1 wait, and each of the two students sees "passed to the teacher for further handling". `T2` changes nothing. After step 3, `S1` is present, `S2` is not present and flagged, and both decisions carry a time.
+- Automation: Unit, Integration
+
+### TC-020: A number that only one student picked counts at once
+
+- Verifies: REQ-13, REQ-16, UC-01
+- Preconditions: A shared photo of 2 faces. `S1`, `S2` and `S3` confirmed.
+- Steps: 1. `S2` picks 2. 2. Read the sheet.
+- Input data: Number 2.
+- Expected result: `S2` is present, decided by a number in the photo, with no decision of the teacher. `S3`, who has not picked, waits.
 - Automation: Integration
 
-### TC-025: Keep every request, one per lesson
+### TC-021: The sheet before the photo, during the 4 minutes and after them
 
-- Verifies: REQ-16, UC-01
-- Preconditions: `S1` may send a request.
-- Steps: 1. `S1` sends a request. 2. `S1` sends another in the same lesson. 3. `T1` reads the requests.
-- Input data: Row 3, seat 5.
-- Expected result: The second is refused, and the first is kept with its time and decision.
+- Verifies: REQ-13, REQ-18, UC-01
+- Preconditions: A lesson in progress, with no round.
+- Steps: 1. Read the sheet. 2. Photograph 2 faces, and `S1` and `S2` confirm. 3. End the 4 minutes.
+- Input data: None.
+- Expected result: At first every student shows No photo, and then Confirmed or Not confirmed yet. After the 4 minutes the students who confirmed are present by their confirmation and the others are not present. Every result and every way of deciding has its word.
+- Automation: Unit, Integration
+
+### TC-022: The photo can be shared only from the phone that took it
+
+- Verifies: REQ-14, UC-01
+- Preconditions: More students confirmed than there are faces, and the photo is not on this phone.
+- Steps: 1. `T1` opens the tab on another phone. 2. A student who confirmed opens the tab.
+- Input data: None.
+- Expected result: The teacher reads that the photo can be shared only from the phone that took it. The student waits for the photo, with the result Waiting.
+- Automation: Browser
+
+### TC-023: Delete a shared photo after 24 hours, and then a student who did not pick is not present
+
+- Verifies: REQ-15, NFR-09, UC-01
+- Preconditions: A shared photo whose 24 hours have ended.
+- Steps: 1. Run the deletion of expired photos. 2. Download the file. 3. `S2` picks.
+- Input data: None.
+- Expected result: The file is gone and marked as removed, the pick is refused, and `S2` is not present.
+- Automation: Unit, Integration
+
+### TC-024: The teacher changes a student's attendance at any time, and can bring back the automatic result
+
+- Verifies: REQ-76, UC-01
+- Preconditions: A lesson with no photo.
+- Steps: 1. `T1` sets `S1` present. 2. After a round, `T1` sets `S1` not present. 3. `T2`, a student and a student of another course try a change. 4. `T1` brings back the automatic result.
+- Input data: None.
+- Expected result: The sheet follows each change, decided by the teacher. Step 3 is refused. After step 4 the result follows the rules again.
+- Automation: Integration, Browser
+
+### TC-025: More confirmations than faces, through to the teacher's decision, in the browser
+
+- Verifies: REQ-14, REQ-15, REQ-16, REQ-17, UC-01
+- Preconditions: A photo of 3 faces on the teacher's phone, and 4 students who confirmed.
+- Steps: 1. `T1` shares the photo. 2. One student picks 1 on the page, and the others pick 1, 2 and "not in the photo". 3. `T1` approves the first pick.
+- Input data: A generated photo of three faces.
+- Expected result: The teacher sees the count and the photo with numbers from left to right. The first student sees "counted", then "passed to the teacher", then "approved". The sheet shows each result, and the rival pick is rejected and flagged.
+- Automation: Browser
+
+### TC-026: A student reaches only their own attendance, and no face data is kept
+
+- Verifies: REQ-13, REQ-15, UC-01
+- Preconditions: `S1` is signed in.
+- Steps: 1. Read the status of every student, the teacher's decisions and the sheet. 2. Call the server's database functions. 3. Look for the tables of face recognition.
+- Input data: None.
+- Expected result: Each read returns nothing or is refused, each call is refused, and the tables of face recognition do not exist.
 - Automation: Integration
 
-### TC-026: Flag a student
-
-- Verifies: REQ-17, UC-01
-- Preconditions: Requests exist in course A.
-- Steps: 1. Read `attendance_sheet`.
-- Input data: `S1` has 1 rejected request, `S2` has 2 approved and `S3` has 3 approved.
-- Expected result: `S1` and `S3` are flagged, and `S2` is not.
-- Automation: Integration
-
-### TC-027: The sheet updates with each new result
+### TC-027: The sheet updates with each confirmation
 
 - Verifies: REQ-18, UC-01
-- Preconditions: A round is open, and `T1` has the attendance tab open.
-- Steps: 1. `S1` responds. 2. `S2` responds.
+- Preconditions: `T1` has the sheet open during the 4 minutes.
+- Steps: 1. A student confirms. 2. A second student confirms.
 - Input data: None.
-- Expected result: Each result appears within 2 s, with no reload.
+- Expected result: Each row changes to Confirmed within 3 s, with no reload, and the count of confirmations updates.
 - Automation: Browser
 
 ### TC-028: Download the sheet
 
 - Verifies: REQ-19, UC-01
-- Preconditions: Results exist for `L1`.
-- Steps: 1. Press download. 2. Read the file.
-- Input data: An ID number that starts with 0, and a name that starts with `=`.
-- Expected result: One row per student, in the columns of REQ-19. Every cell is text, the zero stays, no cell is a formula, and the sheet is right to left.
+- Preconditions: A student who confirmed in a lesson with no more confirmations than faces.
+- Steps: 1. Download the sheet. 2. Read the file.
+- Input data: A student whose name starts with `=`.
+- Expected result: The file is right to left, with the columns email, name, attendance, how it was decided and note. The row shows the email, the name as text, Present and self confirmation, and no cell runs as a formula.
+- Automation: Unit, Browser
+
+### TC-029: The teacher's phone deletes the class photo when it is not needed
+
+- Verifies: NFR-10, UC-01
+- Preconditions: `T1` photographs a lesson in progress.
+- Steps: 1. Check the browser's storage during the 4 minutes. 2. End the 4 minutes with no confirmation, and open the tab again. 3. In a lesson with more confirmations than faces, share the photo.
+- Input data: A generated photo of three faces.
+- Expected result: The photo waits on the phone during the 4 minutes. It leaves the phone once there is no need to share it, and once it is shared.
 - Automation: Browser
-
-### TC-029: A student's face-print is deleted right after the comparison
-
-- Verifies: NFR-09, UC-01
-- Preconditions: A round is open.
-- Steps: 1. Respond and keep a reference to the buffer of the face-print. 2. Search the tables and the server log for its numbers.
-- Input data: A generated face-print.
-- Expected result: Within 1 s the buffer is all zeros, and no table or log holds the numbers.
-- Automation: Unit, Integration
 
 ### Forum
 
@@ -776,11 +774,11 @@ Everything that can run without a real phone or a limited service is automated. 
 
 ### TC-100: Every transition of an attendance round
 
-- Verifies: REQ-10, REQ-12, NFR-10, UC-01
-- Preconditions: `L1` has no round.
-- Steps: 1. `T1` sends the photos. 2. `S1` responds. 3. Set the end of the hour to the past and run the database job. 4. `S2` responds.
-- Input data: Generated face-prints.
-- Expected result: The round opens and the course is notified. `S1` gets a result. The job is scheduled every minute, and after it 0 rows of the round stay in `class_faces` and `ClassFaceCache` is empty. `S2` is refused with `round_closed`.
+- Verifies: REQ-10, REQ-12, UC-01
+- Preconditions: A lesson in progress with no round.
+- Steps: 1. `S1` confirms before the photo. 2. `T1` sends the face count. 3. `S1` confirms for another student, from another course, for themselves, and again. 4. Set the end of the 4 minutes to the past. 5. `S2` confirms.
+- Input data: A face count of 3.
+- Expected result: Step 1 is refused. The round holds the face count and ends 4 minutes after it starts. In step 3 only the student's own first confirmation is saved. Step 5 is refused. The database job runs every minute.
 - Automation: Integration
 
 ### TC-101: Every transition of a poll or form
@@ -812,22 +810,22 @@ Everything that can run without a real phone or a limited service is automated. 
 - Expected result: 95% of the deliveries arrive within 2 s.
 - Automation: Load
 
-### TC-111: 50 attendance responses in one minute
+### TC-111: 50 confirmations in one minute
 
 - Verifies: NFR-03, UC-01
-- Preconditions: The deployed server, awake, with an open round of 50 faces.
-- Steps: 1. Send 50 responses within one minute.
-- Input data: 50 generated face-prints.
-- Expected result: 95% are answered within 2 s, including saving the result.
+- Preconditions: The deployed database, with a round of 50 faces open.
+- Steps: 1. Send 50 confirmations within one minute.
+- Input data: 50 made-up students.
+- Expected result: 95% are saved within 2 s.
 - Automation: Load
 
-### TC-112: Find the faces on a phone within 2 minutes per photo
+### TC-112: Find the faces on a phone within 2 minutes
 
 - Verifies: NFR-04, UC-01
 - Preconditions: One Android phone and one iPhone.
 - Steps: 1. Open the attendance tab. 2. Time finding the faces.
 - Input data: A generated photo with 50 faces.
-- Expected result: Under 2 minutes per photo on both phones.
+- Expected result: Under 2 minutes on both phones.
 - Automation: Manual
 
 ### TC-113: Summarise a real 10-minute recording within 5 minutes
@@ -843,7 +841,7 @@ Everything that can run without a real phone or a limited service is automated. 
 
 - Verifies: NFR-07, UC-01, UC-02
 - Preconditions: Automatic: Chromium with a phone profile and WebKit with an iPhone profile. Manual: Chrome on Android and Safari on iPhone, in their last 2 versions.
-- Steps: 1. Sign in. 2. Respond to attendance. 3. Post in the forum.
+- Steps: 1. Sign in. 2. Confirm attendance. 3. Post in the forum.
 - Input data: The seed.
 - Expected result: Every step works with nothing installed.
 - Automation: Browser, Manual
@@ -872,16 +870,16 @@ Everything that can run without a real phone or a limited service is automated. 
 - Preconditions: The seed.
 - Steps: 1. Open each screen at each width.
 - Input data: 320, 375, 768, 1280 and 1920 px.
-- Expected result: No page scrolls sideways, except inside the box of the map of the hall.
+- Expected result: No page scrolls sideways, except inside the box of a wide table.
 - Automation: Browser
 
 ### TC-118: Run a whole lesson on real phones
 
-- Verifies: REQ-10, REQ-11, REQ-12, UC-01
-- Preconditions: Volunteers in a real hall, each registered on their own phone.
-- Steps: 1. The teacher photographs the class. 2. Each volunteer receives the notification and opens the site. 3. The teacher downloads the sheet.
-- Input data: The volunteers' own phones. No photo is kept.
-- Expected result: A notification arrives on each phone (R20). Each volunteer who is present gets a result, and the sheet matches who was there.
+- Verifies: REQ-10, REQ-11, REQ-12, REQ-13, UC-01
+- Preconditions: Volunteers in a real hall, each signed in on their own phone.
+- Steps: 1. The teacher photographs the class. 2. Each volunteer receives the notification and presses "I was in the lesson" within the 4 minutes. 3. The teacher downloads the sheet.
+- Input data: The volunteers' own phones. The photo is deleted after the check.
+- Expected result: A notification arrives on each phone (R20). When no more volunteers confirmed than there are faces, each one who confirmed is present, and the sheet matches who was there.
 - Automation: Manual
 
 ### TC-119: A long action goes on when the user moves to another page

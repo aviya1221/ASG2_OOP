@@ -347,9 +347,6 @@ The choice of each tool, with its alternatives, is in the ADRs of the [tools rep
 | REQ-04 | §2.2 Accounts and timetable |
 | REQ-05 | §2.2 Accounts and timetable |
 | REQ-06 | §2.1 Web client |
-| REQ-07 | None: withdrawn |
-| REQ-08 | None: withdrawn |
-| REQ-09 | None: withdrawn |
 | REQ-10 | §2.3 Face finder |
 | REQ-11 | §2.9 Notifications |
 | REQ-12 | §2.4 Attendance |

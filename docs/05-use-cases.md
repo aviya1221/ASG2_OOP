@@ -233,19 +233,6 @@ flowchart LR
 - Postconditions: The new result replaces the previous one in the chart, the third check is final, and the report does not give the solution.
 - Covers: REQ-50 to REQ-59, REQ-74, REQ-75, NFR-01, NFR-06, NFR-13
 
-### UC-06: Register a face (withdrawn)
-
-Withdrawn on 2026-11-12, when personal face recognition was removed ([F1 decisions](features/F1-attendance-strategy.md)). It stays here, empty, until the design documents stop pointing to it.
-
-- Actor: None, since students no longer register a face.
-- Preconditions: None.
-- Main success flow:
-  1. None: attendance follows UC-01.
-- Alternative flows:
-  - None.
-- Postconditions: No face-print or hash of a student exists.
-- Covers: REQ-07 to REQ-09, all withdrawn
-
 ### UC-07: Build the timetable
 
 - Actor: Admin.
