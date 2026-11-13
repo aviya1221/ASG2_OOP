@@ -75,10 +75,6 @@ In-person lessons run on scattered tools, each with its own login or room code. 
 
 **Out of scope:** links to Moodle, Zoom or systems with personal information, an app to install from a store, and recognising each student by face ([ADR-10](docs/02-tools-report.md#adr-10-attendance-by-confirmation-checked-against-a-face-count)).
 
-## Team
-
-_TODO: names and GitHub usernames._
-
 ## Quick start
 
 _TODO: how to install and run the app, and the public URL._
