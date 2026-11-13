@@ -63,8 +63,8 @@ The features:
 |----|---------|
 | D-1 | Attendance (main feature): students mark their attendance in class from their phones, and the teacher gets a spreadsheet with the details |
 | D-2 | Comments and suggestions: each lesson has its own forum, where students comment and raise suggestions, during the lesson or after it |
-| D-3 | Polls and forms: the teacher publishes quick polls during the lesson, and forms with more than one question, in the forum ([strategy](features/F3-polls-strategy.md)) |
-| D-4 | Lesson summary: the teacher uploads a recording of the lesson, and everyone linked to the lesson gets an automatic summary |
+| D-3 | Polls and forms: the teacher publishes quick polls, during the lesson or outside its hours, and forms with more than one question, in the forum ([strategy](features/F3-polls-strategy.md)) |
+| D-4 | Lesson summary: the teacher uploads a recording of the lesson, the product writes an automatic one-page summary, and everyone linked to the lesson reads it once the teacher has published it |
 | D-5 | Homework review: students get an AI review of their homework before submitting it, and the students and the teacher see a chart comparing the students who were checked |
 
 

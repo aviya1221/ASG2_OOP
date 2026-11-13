@@ -253,7 +253,7 @@ Rules for REQ-13, checked in this order. A student who has a rejected pick in th
 
 | ID | Requirement | Priority | Source |
 |----|-------------|----------|--------|
-| REQ-60 | The system shall let the teacher build a form of one or more questions inside the product, before or during the lesson. | Must | D-3 |
+| REQ-60 | The system shall let the teacher build a form of one or more questions inside the product, at any time. | Must | D-3 |
 | REQ-61 | The system shall offer four question types in a form: single choice, multiple choice, rating on a scale and free text. | Must | D-3 |
 | REQ-62 | The system shall let the teacher publish a form in the forum of a lesson date. | Must | D-3 |
 | REQ-63 | The system shall open a form in a window over the forum, so that a student answers it without leaving the forum. | Must | D-3 |

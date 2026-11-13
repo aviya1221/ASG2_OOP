@@ -5,7 +5,7 @@ Agreed on 2026-11-08 and updated on 2026-11-11 after a walk-through of the worki
 
 ## 1. The idea
 
-After a lesson, the teacher uploads its recording. The app creates a summary automatically, and everyone linked to the lesson opens it from the forum of that lesson date.
+After a lesson, the teacher uploads its recording. The app creates a summary automatically. The teacher checks it and publishes it, and then everyone linked to the lesson opens it from the forum of that lesson date.
 
 ## 2. What we agreed
 

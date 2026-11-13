@@ -273,7 +273,7 @@ The need comes from the [forum decisions](features/F2-lesson-forum-strategy.md) 
   **Limits we found:**
   - Text quality was judged by reading it. Nobody compared the transcripts with the recording.
   - Two frames from the video confirmed the 8 board items, except for one line that merged later writing and dropped a term.
-  - The written summaries of options 5 and 6 came out almost the same, because the analysis step hardly used the board list. So the board gets its own part on the summary page.
+  - The written summaries of options 5 and 6 came out almost the same, because the analysis step hardly used the board list. So the summary is asked to use the board content, inside the topic it belongs to (since 2026-11-11; at first it had a part of its own).
   - Option 5 gave one student's sentence to the teacher, and option 6 labeled it correctly.
   - In the noisy first two minutes, option 3 marked every line as the teacher.
   - Options 5 and 6 both misheard the term "inclusion-exclusion".
@@ -513,7 +513,7 @@ The need comes from the [forum decisions](features/F2-lesson-forum-strategy.md) 
 - **Context:** the lesson summary needs a transcript that tells the teacher from the students, and the content of the board ([decisions](features/F4-lesson-summary-strategy.md)). The target for the pilot is a recording of about 10 minutes.
 - **Decision:** option 6, with option 5 as the fallback.
   - The server uploads the full video through the LLM layer and asks `gemini-3.6-flash` for the transcript, the speaker labels and the board list, as JSON by a schema.
-  - A second request writes the four parts of the summary page from them, and a third checks them against the transcript and the board list.
+  - A second request writes the one-page summary from them, and a third checks it against the transcript and the board list.
   - If the file is over the size limit or a usage limit is reached, the server sends only the sound.
 - **Alternatives rejected:**
   - Options 1 and 2 (open Whisper models) took 19 to 23 minutes for 20 minutes of sound on our CPU, and gave no speaker labels.

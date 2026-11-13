@@ -185,7 +185,7 @@ flowchart LR
   4. Everyone linked to the lesson sees a chart that updates without reloading the page, and the teacher also sees who gave each answer.
   5. The teacher closes the poll, and it stays in the forum.
 - Alternative flows:
-  - 1a. Form: the teacher builds a form of one or more questions of the four types, before or during the lesson, and publishes it in the forum. A student answers it in a window over the forum, and only the teacher sees the answers.
+  - 1a. Form: the teacher builds a form of one or more questions of the four types, at any time, and publishes it in the forum. A student answers it in a window over the forum, and only the teacher sees the answers.
   - 3a. The student answers again: the answer is refused, unless the teacher allowed another answer when creating the poll or form, and then it replaces the earlier one.
   - 3b. The poll or form is closed: the answer is refused.
   - 5a. A poll that was published before the end of the lesson and is still open at the end closes automatically. A poll published after the end stays open until the teacher closes it.
