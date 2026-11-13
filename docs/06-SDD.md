@@ -144,8 +144,8 @@ flowchart TB
 ### 2.1 Web client
 
 - **Runs in:** the browser, as static files built with React and Vite (ADR-4).
-- **Responsibility:** the screens: sign-in, the first screen by role and the lesson page with its three tabs. It fits every screen width and calls the other components.
-- **Requirements covered:** REQ-06, NFR-07, NFR-12.
+- **Responsibility:** the screens: sign-in, the first screen by role and the lesson page with its three tabs. The first screen of a teacher or a student is a weekly timetable. One bar at the top of every screen shows the user's name and role, a back arrow and sign-out. A store of long actions sits above all the pages, so an action goes on when the user moves to another page, and the top bar shows that it is running. It fits every screen width and calls the other components.
+- **Requirements covered:** REQ-06, REQ-71, REQ-72, NFR-07, NFR-12, NFR-13.
 
 ### 2.2 Accounts and timetable
 
@@ -180,14 +180,14 @@ flowchart TB
 ### 2.7 Lesson summary
 
 - **Runs in:** our server, with the summary page in the web client.
-- **Responsibility:** receives a recording, sends it to the AI service through the LLM layer (ADR-2), builds and reviews the four parts of the summary, deletes the recording and lets the teacher edit the text.
-- **Requirements covered:** REQ-40 to REQ-49, NFR-05.
+- **Responsibility:** receives a recording, sends it to the AI service through the LLM layer (ADR-2), writes and reviews a one-page summary and deletes the recording. It lets the teacher edit the text, and shows the summary to the class only after the teacher has published it.
+- **Requirements covered:** REQ-40 to REQ-49, REQ-73, NFR-05.
 
 ### 2.8 Homework review
 
 - **Runs in:** our server, with the homework tab in the web client.
-- **Responsibility:** generates the review guide when a homework is published, checks a solution against it, calculates the scores on the server, allows 3 checks per student, deletes the solution and feeds the class chart.
-- **Requirements covered:** REQ-50 to REQ-59, NFR-01, NFR-06.
+- **Responsibility:** generates the review guide when a homework is published, checks a solution against it, calculates the scores on the server, allows 3 checks per student, deletes the solution and feeds the class chart. It deletes a homework, with its file, its review guide and its checks, when the teacher asks. It lists all the homework of a course in the homework tab of every lesson of that course.
+- **Requirements covered:** REQ-50 to REQ-59, REQ-74, REQ-75, NFR-01, NFR-06.
 
 ### 2.9 Notifications
 
@@ -204,7 +204,7 @@ flowchart TB
 ### 2.11 Data and live updates
 
 - **Runs in:** Supabase (ADR-3).
-- **Responsibility:** the database, sign-in, files and access rules per table, sending new rows to connected pages, and a job that runs every minute to delete expired class face-prints and close polls.
+- **Responsibility:** the database, sign-in, files and access rules per table, sending new rows to connected pages, and a job that runs every minute to delete expired class face-prints and close the polls that were published before the end of their lesson.
 - **Requirements covered:** NFR-02.
 
 ## 3. Interfaces
@@ -233,8 +233,9 @@ The calls to our server:
 | `POST /summaries` | Teacher | Uploads a recording and starts the summary |
 | `POST /homework` | Teacher | Publishes a homework PDF and generates its review guide |
 | `POST /homework/{id}/checks` | Student | Uploads a solution and returns the report |
+| `DELETE /homework/{id}` | Teacher | Deletes a homework with its file, its review guide and its checks |
 
-The server checks the sign-in token on every call. The page waits for the answer of every call except one. A lesson summary takes minutes, so `POST /summaries` answers as soon as the upload ends, before it calls the AI service, and its answer says only that the work has started. The server then creates the summary in the background and writes its status (in progress, ready or failed) and its text to the database. The page receives the change as a live update, or reads it when it is opened again. If the server stops in the middle, for example because it went to sleep 15 minutes after its last incoming request, the status stays in progress. After 15 minutes the page shows that the summary failed and lets the teacher upload the recording again. The requests and responses of each call are in the EDD of its component.
+The server checks the sign-in token on every call. The page waits for the answer of every call except one. When the user moves to another page, the page goes on waiting in the background and shows the answer when it arrives. A lesson summary takes minutes, so `POST /summaries` answers as soon as the upload ends, before it calls the AI service, and its answer says only that the work has started. The server then creates the summary in the background and writes its status (in progress, ready or failed) and its text to the database. The page receives the change as a live update, or reads it when it is opened again. If the server stops in the middle, for example because it went to sleep 15 minutes after its last incoming request, the status stays in progress. After 15 minutes the page shows that the summary failed and lets the teacher upload the recording again. The requests and responses of each call are in the EDD of its component.
 
 ## 4. Data
 
@@ -254,9 +255,9 @@ All lasting data is in Supabase, because the server's disk is temporary (ADR-5).
 | Writer of a message with a hidden name | Database, apart from the message | The teacher | |
 | Poll and form | Database | Everyone linked to the lesson | |
 | Answer | Database | A poll's totals: everyone linked. Who answered, and all form answers: the teacher | |
-| Lesson summary | Database | Everyone linked to the lesson | Holds its status: in progress, ready or failed |
+| Lesson summary | Database | The teacher of the lesson always, and everyone linked to the lesson after the teacher has published it | Holds its status (in progress, ready or failed) and whether it is published |
 | Recording | The server's temporary disk | The server | Deleted once the summary is ready (REQ-48) |
-| Homework file | File storage | Everyone linked to the lesson | |
+| Homework file | File storage | Everyone linked to the course | |
 | Review guide | Database, closed to the page | The server | It holds the expected answers |
 | Solution file | The server's memory | The server | Deleted within 1 minute (REQ-59) |
 | Homework check | Database | The report: that student. The scores: everyone linked, for the chart | |
@@ -319,6 +320,7 @@ The choice of each tool, with its alternatives, is in the ADRs of the [tools rep
 | Photos stay on the phone, and only face-prints leave it | Comparing photos on the server | The server never holds a photo of a person | ADR-1 |
 | The web client is a separate static site, on Netlify | Our server also serves the page | The site stays up while the server sleeps | ADR-4, ADR-5 |
 | A summary runs in the background | The page waits for the answer | A phone can lock its screen during the minutes the summary takes | This section |
+| Long actions run in a store that sits above all the pages | Each page keeps its own action | Moving to another page loses neither the action nor its result | [UI decision 18](features/UI-strategy.md) |
 
 ## 7. Requirement allocation
 
@@ -336,6 +338,7 @@ The choice of each tool, with its alternatives, is in the ADRs of the [tools rep
 | NFR-10 | §2.4 Attendance |
 | NFR-11 | §5 Deployment |
 | NFR-12 | §2.1 Web client |
+| NFR-13 | §2.1 Web client |
 | REQ-01 | §2.2 Accounts and timetable |
 | REQ-02 | §2.2 Accounts and timetable |
 | REQ-03 | §2.2 Accounts and timetable |
@@ -406,3 +409,8 @@ The choice of each tool, with its alternatives, is in the ADRs of the [tools rep
 | REQ-68 | §2.6 Polls and forms |
 | REQ-69 | §2.6 Polls and forms |
 | REQ-70 | §2.5 Forum |
+| REQ-71 | §2.1 Web client |
+| REQ-72 | §2.1 Web client |
+| REQ-73 | §2.7 Lesson summary |
+| REQ-74 | §2.8 Homework review |
+| REQ-75 | §2.8 Homework review |

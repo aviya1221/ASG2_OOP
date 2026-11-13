@@ -1,7 +1,7 @@
 # EDD-HomeworkReview: Homework review
 
 - Component: SDD §2.8 Homework review
-- Requirements: REQ-50 to REQ-59, NFR-01, NFR-06
+- Requirements: REQ-50 to REQ-59, REQ-74, REQ-75, NFR-01, NFR-06
 - Use cases: UC-05
 
 ## 1. Module and class design
@@ -11,8 +11,10 @@
 ```mermaid
 classDiagram
     class HomeworkTab {
+        +load(courseId) Homework
         +publish(file) void
         +check(homeworkId, file) void
+        +remove(homeworkId) void
     }
     class ReportView {
         +show(check) void
@@ -24,10 +26,12 @@ classDiagram
     class HomeworkRoutes {
         +publish(request) Response
         +check(request) Response
+        +remove(request) Response
     }
     class HomeworkService {
         +publish(lessonId, teacherId, title, pdf) Homework
         +check(homeworkId, studentId, solution) Check
+        +remove(homeworkId, teacherId) void
     }
     class GuideGenerator {
         +generate(pdf) ReviewGuide
@@ -45,6 +49,7 @@ classDiagram
         +findGuide(homeworkId) ReviewGuide
         +countChecks(homeworkId, studentId) number
         +saveCheck(check) void
+        +deleteHomework(homework) void
     }
     class LlmClient {
         <<interface>>
@@ -81,15 +86,19 @@ classDiagram
 
 **The solution file (REQ-59).** The solution stays in the server's memory, goes to the AI service inside the request, which keeps nothing, and is dropped when the check ends.
 
+**Homework of the course (REQ-75).** A homework keeps the lesson it was published in, and belongs to the course of that lesson. The homework tab of any lesson reads all the homework whose lesson is in the same course, newest first, with the lecture number of that lesson, and shows the date and the lecture next to each one. The access rules already go through the course, so a student of the course reads a homework from any of its lessons.
+
+**Deleting (REQ-74).** Only the teacher of the course deletes a homework, after confirming in the page. The server deletes the row, and the guide and the checks go with it (on delete cascade). Then it deletes the PDF from file storage. The chart of the homework goes with its checks.
+
 ## 3. Database schema and data formats
 
 | Table, view or storage | Main columns | Access |
 |------------------------|--------------|--------|
-| `homework` | `id`, `lesson_id`, `title`, `file_path`, `created_at` | Read: everyone linked to the lesson. Write: the server |
+| `homework` | `id`, `lesson_id`, `title`, `file_path`, `created_at` | Read: everyone linked to the course. Write: the server |
 | `review_guides` | `homework_id` (key), `questions`, `system_prompt` | The server only, because it holds the expected answers |
 | `homework_checks` | `homework_id`, `student_id` and `check_number` (key), `created_at`, `section_scores`, `question_scores`, `overall`, `report` | Read: the student's own rows. Write: the server |
-| `homework_chart` (view) | The latest check of each student: name, `overall`, `question_scores`, `section_scores` | Read: everyone linked to the lesson. It holds no report |
-| Storage bucket `homework` | The PDF of each homework | Read: everyone linked to the lesson |
+| `homework_chart` (view) | The latest check of each student: name, `overall`, `question_scores`, `section_scores` | Read: everyone linked to the course. It holds no report |
+| Storage bucket `homework` | The PDF of each homework | Read: everyone linked to the course |
 
 `report` holds, for each section, `answered`, `score`, `meets`, `missing` and `direction`.
 
@@ -134,6 +143,7 @@ sequenceDiagram
 - **A section not answered (UC-05, 3a):** it gets 0, with a notice at the top of the report.
 - **A technical failure (UC-05, 3b):** `ai_unavailable`, nothing is saved, and the check does not count.
 - **A file that is not a PDF, or over 20 MB:** refused with `not_a_pdf` or `file_too_large`.
+- **Deleting a homework that no longer exists, or by someone who is not the teacher of the course:** refused with `not_found` or `not_the_teacher`.
 
 ## 6. Configuration and performance budget
 
@@ -147,6 +157,6 @@ The review model is `gemini-3.5-flash-lite` (`GEMINI_REVIEW_MODEL`) and the guid
 ## 8. Testing and rollout plan
 
 - **Unit tests:** `ScoreCalculator`, `SolutionReviewer` and `GuideGenerator` with `FakeLlmClient`, `HomeworkService` with a fake repository, and `ClassChart`.
-- **On the database:** the report only for its student, the chart for everyone, and the guide closed to the page.
+- **On the database:** the report only for its student, the chart for everyone, the guide closed to the page, deleting with the file and the checks, and the list of the course from every lesson.
 - **Real run:** the spike's test set before each release, as the manual test cases of the homework review.
 - **Rollout:** built last.

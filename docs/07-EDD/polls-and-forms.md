@@ -46,11 +46,11 @@ classDiagram
 
 **One answer per student.** The key of `answers` is the survey and the student. Access rules allow adding an answer only to an open survey of the student's lesson, and changing it only if `allow_change` is set (REQ-32 to REQ-34, REQ-64 to REQ-66).
 
-**A poll only during the lesson.** A rule on adding a survey of kind `poll` (REQ-30).
+**A poll at any time.** The teacher of the lesson may add a poll before, during or after the lesson. The rule on adding a survey checks only that the user is the teacher of the lesson (REQ-30).
 
 **The chart.** A trigger on `answers` keeps the counts in `poll_totals`. Everyone reads the counts, and only the teacher reads who answered (REQ-35, REQ-36).
 
-**Closing.** The teacher closes a survey, and the database job closes every poll whose lesson has ended (REQ-38).
+**Closing.** The teacher closes a survey. Once the lesson has ended, the database job closes every open poll that was published before the end of the lesson. A poll published after the end stays open until the teacher closes it (REQ-38).
 
 **The life of a survey:**
 
@@ -58,9 +58,9 @@ classDiagram
 stateDiagram-v2
     [*] --> Draft: teacher saves a form
     Draft --> Open: teacher publishes the form
-    [*] --> Open: teacher publishes a poll [during the lesson]
+    [*] --> Open: teacher publishes a poll
     Open --> Closed: teacher closes it
-    Open --> Closed: the lesson ends [poll] / the job closes it
+    Open --> Closed: the lesson ends [poll published before the end] / the job closes it
     Closed --> [*]
 ```
 

@@ -162,10 +162,8 @@ classDiagram
     }
     class LessonSummary {
         -status: SummaryStatus
-        -overview: String
-        -topics: JSON
-        -questions: JSON
-        -board: JSON
+        -body: String
+        -published: bool
     }
     class Homework {
         -title: String
@@ -248,8 +246,9 @@ and errors, examples, limits. Can move to its own file (api.md) when it grows. -
 | `POST /attendance/response` | Student of the lesson | `{"lessonId": "c1a7...", "print": [0.018, -0.097, "... 128 numbers"], "hash": "9f2c41..."}` | `200 {"result": "present"}` |
 | `POST /notifications/subscribe` | Student | `{"endpoint": "https://fcm.googleapis.com/...", "keys": {"p256dh": "BN3...", "auth": "k1v..."}}` | `204`, no body |
 | `POST /summaries` | Teacher of the lesson | Form fields `lessonId` and `recording` (a video file) | `202 {"status": "in_progress"}` |
-| `POST /homework` | Teacher of the lesson | Form fields `lessonId`, `title` and `file` (a PDF) | `201 {"homeworkId": "7be2...", "questions": 4}` |
-| `POST /homework/{id}/checks` | Student of the lesson | Form field `solution` (a PDF) | `200 {"checkNumber": 1, "overall": 72, "report": {"sections": ["..."]}}` |
+| `POST /homework` | Teacher of the course | Form fields `lessonId`, `title` and `file` (a PDF) | `201 {"homeworkId": "7be2...", "questions": 4}` |
+| `DELETE /homework/{id}` | Teacher of the course | No body | `204`, no body |
+| `POST /homework/{id}/checks` | Student of the course | Form field `solution` (a PDF) | `200 {"checkNumber": 1, "overall": 72, "report": {"sections": ["..."]}}` |
 
 ### Responses and errors
 
