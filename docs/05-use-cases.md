@@ -216,13 +216,13 @@ flowchart LR
 ### UC-05: Publish a homework and get feedback on it
 
 - Actor: Teacher. Students and Google Gemini also take part.
-- Preconditions: The teacher is on the homework tab of the lesson.
+- Preconditions: The teacher is on the homework tab of any lesson of the course.
 - Main success flow:
-  1. The teacher publishes a homework as a PDF file, and the system generates and saves its review guide.
+  1. The teacher publishes a homework as a PDF file, and the system generates and saves its review guide. The homework appears in the homework tab of every lesson of the course, newest first, with the date and the lecture in which it was published.
   2. A student presses the button next to the homework and uploads a solution as a PDF file.
   3. The system reviews the solution against the guide and shows the student a report: for each section, the score, what meets the requirements, what is missing and a direction for improvement.
   4. The system deletes the solution file and updates the chart.
-  5. The students of the lesson and the teacher see the chart, and can filter it by overall score, question or section.
+  5. The students of the course and the teacher see the chart, and can filter it by overall score, question or section.
 - Alternative flows:
   - 1a. The teacher moves to another page in the middle of publishing: the publishing goes on to its end, and a short message shows when it has ended.
   - 2a. The student has already made 3 checks: the system allows no further check.
@@ -231,7 +231,7 @@ flowchart LR
   - 3c. The student moves to another page in the middle of the check: the check goes on to its end, and a short message shows when it has ended.
   - 5a. The teacher deletes the homework: after confirming, it is deleted with its file, its review guide and the students' checks, and it disappears from the tab and from the chart.
 - Postconditions: The new result replaces the previous one in the chart, the third check is final, and the report does not give the solution.
-- Covers: REQ-50 to REQ-59, REQ-74, NFR-01, NFR-06, NFR-13
+- Covers: REQ-50 to REQ-59, REQ-74, REQ-75, NFR-01, NFR-06, NFR-13
 
 ### UC-06: Register a face (withdrawn)
 
