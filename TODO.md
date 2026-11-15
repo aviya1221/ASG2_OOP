@@ -328,7 +328,7 @@ Lecturer's definition of done: **a feature is not done until its docs and tests 
 - [x] Test IDs in the test names, and a script that writes Passed or Failed into the traceability matrix
 - [x] Test data: made-up users, generated face-prints and generated photos of people who do not exist
 - [ ] Run the STD test cases and record Pass / Fail + update the traceability matrix status
-- [ ] Deploy to a public URL
+- [x] Deploy to a public URL
 - [x] README section 2: quick start (install and run, public URL)
 - [x] README section 3: usage example
 - [x] README section 4: configuration and environment
