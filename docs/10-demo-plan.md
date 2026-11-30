@@ -52,7 +52,7 @@ Our slot is 10 minutes, so scale the example down. The class itself is the
 live scenario: students check in from their own phones.
 -->
 
-**No pilot was run in class.** The demo was given as a presentation. The flows were shown in a recorded walk-through of the live site, the [feature video](assets/demo-video.mp4) (2:01), made by repeatable scripts ([docs/video/](video/)) against <https://lesson-tabs.netlify.app>. In addition, the whole scenario was run on a personal computer, on the local copy of the system, with 7 synthetic students and one synthetic teacher. Its results are in section 8.
+**No pilot was run in class.** The demo was given as a presentation. The flows were shown in a recorded walk-through of the live site, the [feature video](assets/demo-video.mp4) (2:01), made by repeatable scripts ([docs/video/](video/)) against <https://lesson-tabs.netlify.app>. In addition, the whole scenario was run on a personal computer, on the local copy of the system, with 7 synthetic students and 2 synthetic teachers. Its results are in section 8.
 
 ## 1. Demo script
 
@@ -73,7 +73,7 @@ Frozen release: git tag `v1.0`, on 2026-11-30. Only documents changed after it.
 
 ## 3. Demo data
 
-A demo course with one teacher and 7 students, all synthetic accounts (`*@users.lesson.invalid`), created by `npm run db:users` on the local copy, with [generated faces of people who do not exist](../app/e2e/photos/README.md). No real student data is used.
+Two demo courses, each with its own teacher and the same 7 students, all synthetic accounts (`*@users.lesson.invalid`), created by `npm run db:users` on the local copy, with [generated faces of people who do not exist](../app/e2e/photos/README.md). No real student data is used.
 
 ## 4. What students need
 
@@ -83,7 +83,8 @@ Only the link <https://lesson-tabs.netlify.app> in the phone's browser, and the 
 
 | Date | Duration | Devices | Problems found |
 |------|----------|---------|----------------|
-| 2026-11-30 | Full scenario | Personal computer, local copy, 7 synthetic students and one teacher, phone-sized browser windows | None that stopped the flow; the results are in section 8 |
+| 2026-11-30 | Full scenario, by hand | Personal computer, local copy, synthetic users, phone-sized browser windows | None that stopped the flow |
+| 2026-11-30 | Attendance, forum and poll, scripted | Personal computer, local copy, 7 synthetic students and 2 synthetic teachers ([demo-run.local.ts](../app/server/test-integration/demo-run.local.ts)) | None; the results are in section 8 |
 | 2026-11-30 | 2:01 | Recording of the live site, phone-sized screens | Slides changed too fast to read: holds made longer |
 | 2026-11-30 | 2:01 | Same | Narration out of step with the screen: re-timed |
 
@@ -101,12 +102,13 @@ Only the link <https://lesson-tabs.netlify.app> in the phone's browser, and the 
 
 ## 8. Results
 
-The run on a personal computer, with 7 synthetic students and one synthetic teacher (no real student data, and not a class pilot):
+The run on a personal computer, with 7 synthetic students and 2 synthetic teachers (no real student data, and not a class pilot). Attendance, forum and poll were also run by the script [demo-run.local.ts](../app/server/test-integration/demo-run.local.ts), which gave the numbers below:
 
 | Feature | Result |
 |---------|--------|
 | Attendance | 6 faces in the photo, 7 confirmed, so all 7 picked a number. 5 picked a number of their own and were present at once; 2 picked number 3, and the teacher approved one. Result: 6 present, 1 absent and flagged |
-| Forum | 5 messages, 1 of them with the name hidden, and 2 teacher replies |
-| Poll | 6 of the 7 students answered, and the chart updated live |
-| Lesson summary | One-page summary of the recording, published to the course |
-| Homework review | 4 students checked their solution, and the class chart compared them |
+| Forum | 5 student messages, 1 of them with the name hidden, and 2 teacher replies |
+| Poll (by the second teacher, in their own course) | 6 of the 7 students answered: 4 chose the first answer and 2 the second |
+| Separation of teachers | Each teacher saw only their own course: the second teacher could not read the first teacher's sheet, and the first could not read the second's poll answers |
+| Lesson summary | Run by hand: a one-page summary of a recording, published to the course |
+| Homework review | Run by hand: section-by-section feedback, and the class chart |

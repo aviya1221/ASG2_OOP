@@ -30,7 +30,7 @@ SRS. "Actual" = what the demo and the test results showed.
 
 ## 1. Results summary
 
-All five features (D-1 to D-5) are built, deployed at <https://lesson-tabs.netlify.app>, and shown in the demo. No pilot was run in class; the full scenario was run on a personal computer with 7 synthetic students. Students use only their phone's browser. 271 automatic tests (114 server, 59 client, 55 against the database, 43 in the browser) run on every push.
+All five features (D-1 to D-5) are built, deployed at <https://lesson-tabs.netlify.app>, and shown in the demo. No pilot was run in class; the full scenario was run on a personal computer with 7 synthetic students and 2 synthetic teachers. Students use only their phone's browser. 271 automatic tests (114 server, 59 client, 55 against the database, 43 in the browser) run on every push.
 
 ## 2. Plan vs. actual
 
@@ -48,7 +48,7 @@ Time and effort: the SoW set no dates, only the deliverables. The work took 2026
 
 ## 3. Demo results
 
-See [the demo plan, section 8](10-demo-plan.md#8-results). In short: on a personal computer, every flow worked end to end with 7 synthetic students; attendance gave 6 present and 1 absent after the teacher decided one double pick.
+See [the demo plan, section 8](10-demo-plan.md#8-results). In short: on a personal computer, every flow worked end to end with 7 synthetic students and 2 synthetic teachers, and each teacher saw only their own course; attendance gave 6 present and 1 absent after the teacher decided one double pick.
 
 ## 4. Retrospective
 
