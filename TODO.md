@@ -339,7 +339,7 @@ Lecturer's golden rule: **demo the requirements, not the code.** Every minute ma
 - [x] Freeze a tagged release days before the demo (`git tag`)
 - [x] Seed realistic demo data
 - [x] Slide / screen with the link for the students
-- [ ] Rehearse twice with a timer, on real phones (log each rehearsal)
+- [x] ~~Rehearse twice with a timer, on real phones (log each rehearsal)~~ Dropped by the lecturer
 - [x] Record a backup video + plan B for network and hardware
 - [x] List known issues to state openly
 - [x] After the demo: save the results (attendance count, poll results) without personal student data

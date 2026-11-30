@@ -405,6 +405,6 @@ See [05-use-cases.md](05-use-cases.md).
 | NFR-08 Service key stays on the server | All | SDD §2.10 | TC-115 | Not run |
 | NFR-09 Shared photo deleted after 24 hours | UC-01 | SDD §2.4, EDD-Attendance | TC-023 | Passed |
 | NFR-10 The teacher's phone deletes the class photo | UC-01 | SDD §2.3, EDD-Attendance | TC-029 | Passed |
-| NFR-11 99% availability in the pilot | All | SDD §5 | TC-116 | Not run |
+| NFR-11 99% availability in the pilot | All | SDD §5 | TC-116 | Not run: the class pilot was dropped |
 | NFR-12 Fits every screen width | All | SDD §2.1 | TC-117 | Not run |
 | NFR-13 Long actions keep running between pages | UC-01, UC-04, UC-05 | SDD §2.1 | TC-119 | Passed |

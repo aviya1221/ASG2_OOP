@@ -52,7 +52,7 @@ Our slot is 10 minutes, so scale the example down. The class itself is the
 live scenario: students check in from their own phones.
 -->
 
-**No pilot was run in class.** The demo was given as a presentation. The flows were shown in a recorded walk-through of the live site, the [feature video](assets/demo-video.mp4) (2:01), made by repeatable scripts ([docs/video/](video/)) against <https://lesson-tabs.netlify.app>. In addition, the whole scenario was run on a personal computer, on the local copy of the system, with 7 synthetic students and 2 synthetic teachers. Its results are in section 8.
+**No pilot was run in class, because the lecturer dropped that requirement.** The demo was given as a presentation. The flows were shown in a recorded walk-through of the live site, the [feature video](assets/demo-video.mp4) (2:01), made by repeatable scripts ([docs/video/](video/)) against <https://lesson-tabs.netlify.app>. In addition, the whole scenario was run on a personal computer, on the local copy of the system, with 7 synthetic students and 2 synthetic teachers. Its results are in section 8.
 
 ## 1. Demo script
 
@@ -96,7 +96,7 @@ Only the link <https://lesson-tabs.netlify.app> in the phone's browser, and the 
 
 ## 7. Known issues to state
 
-- No pilot was run in class. The scenario was run on a personal computer with synthetic users, so it was not tested with real students, real phones or a real lecture hall.
+- The class pilot was dropped by the lecturer, so the product was run on a personal computer with synthetic users, and not with real students, real phones or a real lecture hall.
 - In a real lecture hall, face counting is less accurate than in the test photos (risk R1). So the photo only counts faces, and a mismatch is settled by each student picking their own face.
 - The first time, the teacher's phone downloads about 11 MB of face-finding tools.
 

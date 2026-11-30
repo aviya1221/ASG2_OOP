@@ -30,7 +30,7 @@ SRS. "Actual" = what the demo and the test results showed.
 
 ## 1. Results summary
 
-All five features (D-1 to D-5) are built, deployed at <https://lesson-tabs.netlify.app>, and shown in the demo. No pilot was run in class; the full scenario was run on a personal computer with 7 synthetic students and 2 synthetic teachers. Students use only their phone's browser. 271 automatic tests (114 server, 59 client, 55 against the database, 43 in the browser) run on every push.
+All five features (D-1 to D-5) are built, deployed at <https://lesson-tabs.netlify.app>, and shown in the demo. No pilot was run in class, because the lecturer dropped that requirement; the full scenario was run on a personal computer with 7 synthetic students and 2 synthetic teachers. Students use only their phone's browser. 271 automatic tests (114 server, 59 client, 55 against the database, 43 in the browser) run on every push.
 
 ## 2. Plan vs. actual
 
@@ -44,7 +44,7 @@ All five features (D-1 to D-5) are built, deployed at <https://lesson-tabs.netli
 
 Beyond the SoW, the admin can load a course's students from a CSV file and move a single lesson.
 
-Time and effort: the SoW set no dates, only the deliverables. The work took 2026-11-06 to 2026-11-30, in 379 commits. Not done: a pilot with a real class.
+Time and effort: the SoW set no dates, only the deliverables. The work took 2026-11-06 to 2026-11-30, in 379 commits. The class pilot and the timed rehearsals were dropped from the assignment by the lecturer.
 
 ## 3. Demo results
 

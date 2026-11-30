@@ -63,7 +63,7 @@ In-person lessons run on scattered tools, each with its own login or room code. 
 
 ## Product requirements
 
-1. The product is proven in a pilot in a live class, presented in 10 minutes.
+1. The product is presented in a 10-minute demo. (The lecturer later dropped the requirement for a pilot in a live class.)
 2. KISS: students use the app in their phone's browser, with nothing to install.
 
 ## Constraints
@@ -74,7 +74,7 @@ In-person lessons run on scattered tools, each with its own login or room code. 
 
 ## Scope
 
-**In the pilot (built and running):**
+**Built and running:**
 
 - Sign-in by email, and an admin who builds the courses and the weekly timetable.
 - All five features, none of them design-only: attendance, the forum (comments, suggestions, polls and forms), the lesson summary and the homework review, each under its lesson.
@@ -135,7 +135,7 @@ The automatic tests check that the code still works. Each group runs with one co
 | Class and sequence diagrams (EDD) | [docs/07-EDD/](docs/07-EDD/) |
 | Testing strategy (STP / STD) | [docs/08-STP-STD.md](docs/08-STP-STD.md) |
 | Web app | [app/](app/) |
-| Pilot presentation plan | [docs/10-demo-plan.md](docs/10-demo-plan.md) |
+| Demo plan | [docs/10-demo-plan.md](docs/10-demo-plan.md) |
 | Project closure | [docs/11-conclusion.md](docs/11-conclusion.md) |
 
 Images and screenshots go in [docs/assets/](docs/assets/).
