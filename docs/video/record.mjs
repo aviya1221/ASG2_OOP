@@ -1,11 +1,20 @@
 /**
- * Records the 10-scene feature presentation of Lesson Tabs (1920x1080, 1:41 total).
+ * Records the 10-scene feature presentation of Lesson Tabs (1920x1080).
  *
- * Designed as a true, high-impact keynote presentation deck:
- * - Large, bold, ultra-legible English typography (52px–76px titles, 28px–34px body/steps)
- * - Clean light & modern slate slides with smooth animated transitions between an introductory
- *   feature slide card and a large, zoomed-in (1.35x) live view of the deployed application
- * - Step-by-step live highlight cards on the left while the zoomed live phone(s) execute on the right
+ * Key visual & synchronization design:
+ * 1. ZERO FLICKER & ZERO SIMULTANEOUS DUAL-SCREEN MOTION:
+ *    Instead of a 65ms polling loop that captures transient page reloads, loading spinners,
+ *    and simultaneous scrolling on two phones, we capture clean, settled discrete snapshots
+ *    (`syncScreen(stagePage, page, imgId)`) only after the DOM state has settled!
+ * 2. SINGLE-SCREEN FOCUS SPOTLIGHT:
+ *    Whenever two phones are shown (Lecturer always on the LEFT, Student always on the RIGHT),
+ *    we highlight the ONE phone that is currently acting (`setFocusPhone(stagePage, 'left'|'right'|'both')`):
+ *    the active phone gets a glowing accent border and subtle scale-up, while the passive phone is
+ *    softly dimmed (`opacity: 0.72`) so the viewer's eye always knows exactly where to look.
+ * 3. CONTINUOUS SPEECH-TO-ACTION SYNC:
+ *    Every visual step transitions at an exact fraction (`at(durationSec, ratio)`) of the spoken
+ *    narration clip, so there is never dead silence while screens change, and never a screen
+ *    frozen while nothing is being explained.
  *
  * Usage:
  *   node --env-file=../../app/.env.render record.mjs
@@ -76,7 +85,12 @@ function launchBrowser() {
   });
 }
 
-async function recordStageScene(browser, sceneId, stageHtml, choreographyFn) {
+/**
+ * Deterministic timeline recorder:
+ * Given a list of `{ ratio, apply(stagePage) }` keyframes (where `ratio` is in [0..1] of the scene duration),
+ * renders the exact frames at 15 fps with smooth CSS transitions and ZERO network/reload jitter!
+ */
+async function recordKeyframedScene(browser, sceneId, stageHtml, keyframes) {
   const scene = sceneMap.get(sceneId);
   if (!scene) throw new Error(`Missing scene ${sceneId} in manifest`);
   const durationSec = scene.totalSec;
@@ -93,30 +107,20 @@ async function recordStageScene(browser, sceneId, stageHtml, choreographyFn) {
   const stagePage = await context.newPage();
   await stagePage.setContent(stageHtml, { waitUntil: "domcontentloaded" });
 
-  let actionError = null;
-  const startTime = Date.now();
-
-  const actionPromise = (async () => {
-    try {
-      await choreographyFn(stagePage, context, durationSec);
-    } catch (err) {
-      actionError = err;
-      console.error(`Error in choreography for ${sceneId}:`, err);
-    }
-  })();
+  const sorted = [...keyframes].sort((a, b) => a.ratio - b.ratio);
+  let nextKfIdx = 0;
 
   for (let f = 0; f < totalFrames; f++) {
-    const targetMs = (f / FPS) * 1000;
-    const elapsed = Date.now() - startTime;
-    if (targetMs > elapsed) {
-      await new Promise((r) => setTimeout(r, targetMs - elapsed));
+    const currentRatio = f / totalFrames;
+    while (nextKfIdx < sorted.length && sorted[nextKfIdx].ratio <= currentRatio + 1e-6) {
+      await sorted[nextKfIdx].apply(stagePage);
+      nextKfIdx++;
     }
+    // Advance clock slightly so CSS transitions settle smoothly across frames
+    await stagePage.waitForTimeout(35);
     const framePath = join(sceneFramesDir, `frame-${String(f).padStart(5, "0")}.jpg`);
     await stagePage.screenshot({ path: framePath, type: "jpeg", quality: 92 });
   }
-
-  await actionPromise;
-  if (actionError) throw actionError;
 
   if (sceneId === "01-intro") {
     const thumbPath = join(__dirname, "../assets/demo-video-thumbnail.png");
@@ -151,17 +155,9 @@ async function recordStageScene(browser, sceneId, stageHtml, choreographyFn) {
     { stdio: "ignore" },
   );
   rmSync(sceneFramesDir, { recursive: true, force: true });
-  console.log(`Recorded ${sceneId}.mp4 (${durationSec}s)`);
+  console.log(`Recorded ${sceneId}.mp4 (${durationSec}s, ${keyframes.length} clean states)`);
 }
 
-/**
- * Keynote-style presentation template:
- * - Left column (660px): Big chapter pill, huge 54px title, 28px lead text, and large step cards
- *   that light up (`active`) as the live action progresses.
- * - Right column (1100px): Large, zoomed-in live device window(s) or full-bleed visual cards.
- * - Supports a full-screen animated Chapter Intro Overlay (`#chapter-splash`) that smoothly
- *   transitions out after ~1.8s to reveal the live app demo!
- */
 function deckSlideHtml({
   slideNo,
   totalSlides = 10,
@@ -170,8 +166,6 @@ function deckSlideHtml({
   title,
   subtitle,
   steps = [],
-  splashTitle = "",
-  splashSub = "",
   rightHtml = "",
   fullHtml = "",
 }) {
@@ -205,7 +199,6 @@ function deckSlideHtml({
     position: relative;
     -webkit-font-smoothing: antialiased;
   }
-  /* Subtle decorative background shapes */
   .bg-orb-1 {
     position: absolute; top: -180px; right: -120px; width: 650px; height: 650px;
     border-radius: 50%; background: radial-gradient(circle, rgba(37,99,235,0.10), transparent 70%);
@@ -217,7 +210,6 @@ function deckSlideHtml({
     pointer-events: none;
   }
 
-  /* Slide progress bar & top bar */
   .deck-top {
     position: absolute; top: 0; left: 0; right: 0; height: 76px;
     display: flex; align-items: center; justify-content: space-between;
@@ -242,7 +234,6 @@ function deckSlideHtml({
     border: 1px solid rgba(15,23,42,0.08);
   }
 
-  /* Main 2-column presentation canvas */
   .deck-canvas {
     position: absolute; top: 76px; bottom: 32px; left: 64px; right: 64px;
     display: flex; align-items: center; justify-content: space-between; gap: 48px;
@@ -282,13 +273,13 @@ function deckSlideHtml({
     border: 2px solid rgba(15, 23, 42, 0.08);
     border-radius: 22px;
     padding: 20px 24px;
-    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: all 0.25s ease;
     box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
   }
   .step-card.active {
     background: #ffffff;
     border-color: var(--accent);
-    transform: translateX(10px) scale(1.02);
+    transform: translateX(10px);
     box-shadow: 0 18px 38px -10px rgba(37, 99, 235, 0.22);
   }
   .step-num {
@@ -297,7 +288,6 @@ function deckSlideHtml({
     font-size: 24px; font-weight: 800;
     display: flex; align-items: center; justify-content: center;
     flex-shrink: 0;
-    transition: all 0.35s ease;
   }
   .step-card.active .step-num {
     background: var(--accent); color: #ffffff;
@@ -311,21 +301,31 @@ function deckSlideHtml({
     margin-top: 4px; line-height: 1.32;
   }
 
-  /* Right live showcase area */
   .right-showcase {
     flex: 1; height: 100%;
     display: flex; align-items: center; justify-content: center; gap: 28px;
   }
 
-  /* Large, clear device cards with huge role headers */
+  /* Device cards with single-screen spotlight focus so the viewer knows where to look */
   .device-card {
     background: #ffffff;
     border-radius: 34px;
     padding: 14px 14px 16px 14px;
     box-shadow:
-      0 28px 65px -15px rgba(15, 23, 42, 0.22),
+      0 22px 50px -15px rgba(15, 23, 42, 0.18),
       0 0 0 2px rgba(15, 23, 42, 0.08);
     display: flex; flex-direction: column; gap: 12px;
+    transition: all 0.28s ease;
+  }
+  .device-card.focused {
+    box-shadow:
+      0 30px 68px -12px rgba(37, 99, 235, 0.32),
+      0 0 0 4px var(--accent);
+    transform: translateY(-4px);
+  }
+  .device-card.dimmed {
+    opacity: 0.62;
+    transform: scale(0.985);
   }
   .device-header {
     display: flex; align-items: center; justify-content: space-between;
@@ -352,65 +352,16 @@ function deckSlideHtml({
     border: 2px solid #e2e8f0;
     background: #f5f5f4;
   }
-  .device-screen-wrap.single {
-    width: 580px; height: 835px;
-  }
   .device-screen {
     width: 100%; height: 100%;
     object-fit: cover; object-position: top;
     display: block;
-  }
-
-  /* Animated Chapter Transition Splash Overlay */
-  .chapter-splash {
-    position: absolute; inset: 0;
-    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #1d4ed8 100%);
-    color: #ffffff;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-align: center; padding: 80px;
-    z-index: 50;
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .chapter-splash.hidden {
-    opacity: 0;
-    transform: translateY(-40px) scale(1.03);
-    pointer-events: none;
-  }
-  .splash-pill {
-    background: rgba(255,255,255,0.16);
-    border: 2px solid rgba(255,255,255,0.3);
-    color: #93c5fd;
-    font-size: 26px; font-weight: 800;
-    text-transform: uppercase; letter-spacing: 2px;
-    padding: 12px 32px; border-radius: 999px;
-    margin-bottom: 28px;
-  }
-  .splash-title {
-    font-size: 82px; font-weight: 900; color: #ffffff;
-    letter-spacing: -2px; line-height: 1.08; max-width: 1450px;
-    margin-bottom: 24px;
-  }
-  .splash-sub {
-    font-size: 36px; font-weight: 500; color: #cbd5e1;
-    max-width: 1200px; line-height: 1.35;
   }
 </style>
 </head>
 <body>
   <div class="bg-orb-1"></div>
   <div class="bg-orb-2"></div>
-
-  ${
-    splashTitle
-      ? `<div id="chapter-splash" class="chapter-splash">
-           <div class="splash-pill">${pill}</div>
-           <div class="splash-title">${splashTitle}</div>
-           <div class="splash-sub">${splashSub}</div>
-         </div>`
-      : ""
-  }
 
   <header class="deck-top">
     <div class="brand-mark">
@@ -446,14 +397,14 @@ function twoPhonesRightHtml({
   rightUser = "Noa Levi",
 }) {
   return `
-    <div class="device-card">
+    <div class="device-card" id="card-left">
       <div class="device-header">
         <span class="device-role ${leftRole === "Lecturer" ? "lecturer" : ""}">${leftRole}</span>
         <span class="device-user">${leftUser}</span>
       </div>
       <div class="device-screen-wrap"><img id="screen-1" class="device-screen" /></div>
     </div>
-    <div class="device-card">
+    <div class="device-card" id="card-right">
       <div class="device-header">
         <span class="device-role ${rightRole === "Lecturer" ? "lecturer" : ""}">${rightRole}</span>
         <span class="device-user">${rightUser}</span>
@@ -463,59 +414,51 @@ function twoPhonesRightHtml({
   `;
 }
 
-async function setActiveStep(stagePage, stepIndex) {
-  await stagePage
-    .evaluate((idx) => {
-      document.querySelectorAll(".step-card").forEach((el, i) => {
-        if (i + 1 === idx) el.classList.add("active");
-        else el.classList.remove("active");
-      });
-    }, stepIndex)
-    .catch(() => {});
+async function snapPage(page) {
+  await styleMobileAppForVideo(page);
+  await page.waitForTimeout(150);
+  const buf = await page.screenshot({ type: "jpeg", quality: 92 });
+  return `data:image/jpeg;base64,${buf.toString("base64")}`;
 }
 
-async function dismissSplashAfter(stagePage, delayMs = 1500) {
-  setTimeout(() => {
-    stagePage
-      .evaluate(() => {
-        const el = document.getElementById("chapter-splash");
-        if (el) el.classList.add("hidden");
-      })
-      .catch(() => {});
-  }, delayMs);
-}
-
-function startMirroring(stagePage, pairs) {
-  let stopped = false;
-  const loop = (async () => {
-    while (!stopped) {
-      for (const { page, imgId } of pairs) {
-        if (stopped) break;
-        try {
-          const buf = await page.screenshot({ type: "jpeg", quality: 90 });
-          const b64 = `data:image/jpeg;base64,${buf.toString("base64")}`;
-          await stagePage.evaluate(
-            ({ id, src }) => {
-              const el = document.getElementById(id);
-              if (el) el.src = src;
-            },
-            { id: imgId, src: b64 },
-          );
-        } catch {}
+async function applyStageState(stagePage, { step, focus, screen1, screen2 }) {
+  await stagePage.evaluate(
+    ({ step, focus, screen1, screen2 }) => {
+      if (step) {
+        document.querySelectorAll(".step-card").forEach((el, i) => {
+          if (i + 1 === step) el.classList.add("active");
+          else el.classList.remove("active");
+        });
       }
-      await new Promise((r) => setTimeout(r, 65));
-    }
-  })();
-  return async () => {
-    stopped = true;
-    await loop;
-  };
+      if (screen1) {
+        const el1 = document.getElementById("screen-1");
+        if (el1) el1.src = screen1;
+      }
+      if (screen2) {
+        const el2 = document.getElementById("screen-2");
+        if (el2) el2.src = screen2;
+      }
+      const leftCard = document.getElementById("card-left");
+      const rightCard = document.getElementById("card-right");
+      if (leftCard && rightCard && focus) {
+        leftCard.classList.remove("focused", "dimmed");
+        rightCard.classList.remove("focused", "dimmed");
+        if (focus === "left") {
+          leftCard.classList.add("focused");
+          rightCard.classList.add("dimmed");
+        } else if (focus === "right") {
+          rightCard.classList.add("focused");
+          leftCard.classList.add("dimmed");
+        } else if (focus === "both") {
+          leftCard.classList.add("focused");
+          rightCard.classList.add("focused");
+        }
+      }
+    },
+    { step, focus, screen1, screen2 },
+  );
 }
 
-/**
- * Enlarges the mobile app UI inside the phone viewport (zoom: 1.28) and hides third-party badges
- * so every button, Hebrew label, chart, and table row is big and crystal-clear in the video.
- */
 async function styleMobileAppForVideo(page) {
   await page
     .addStyleTag({
@@ -540,7 +483,6 @@ async function signInOnPage(page, email, password = state.password) {
 
 async function main() {
   const browser = await launchBrowser();
-  const classPhotoB64 = `data:image/jpeg;base64,${readFileSync(CLASS_PHOTO_PATH).toString("base64")}`;
   const matchedPhotoB64 = `data:image/png;base64,${readFileSync(MATCHED_PHOTO_PATH).toString("base64")}`;
 
   const teacherCtx = await browser.newContext({ viewport: { width: 495, height: 830 }, locale: "he-IL" });
@@ -556,7 +498,7 @@ async function main() {
   await signInOnPage(teacherPage, state.teacher.email);
 
   // ===========================================================================
-  // SLIDE 1: Big Keynote Title & 5-Feature Overview Slide (with animated flip mid-scene)
+  // SLIDE 1: Big Keynote Title & 5-Feature Overview Slide
   // ===========================================================================
   const slide01Html = deckSlideHtml({
     slideNo: 1,
@@ -564,7 +506,6 @@ async function main() {
     accent: "#2563eb",
     fullHtml: `
       <div style="width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:12px 0;">
-        <!-- Hero Banner -->
         <div style="background:linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color:#fff; border-radius:36px; padding:44px 56px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 25px 50px -12px rgba(15,23,42,0.28);">
           <div style="max-width:1080px;">
             <div style="display:inline-block; background:#3b82f6; color:#fff; font-size:20px; font-weight:800; text-transform:uppercase; letter-spacing:1.5px; padding:8px 22px; border-radius:999px; margin-bottom:18px;">
@@ -584,29 +525,28 @@ async function main() {
           </div>
         </div>
 
-        <!-- 5 Big Feature Cards -->
         <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:22px;">
-          <div style="background:#ffffff; border-radius:28px; padding:28px 24px; border:3px solid #2563eb; box-shadow:0 16px 35px rgba(37,99,235,0.14);">
+          <div id="fcard-1" style="background:#ffffff; border-radius:28px; padding:28px 24px; border:3px solid #2563eb; box-shadow:0 16px 35px rgba(37,99,235,0.14); transition:all 0.3s ease;">
             <div style="font-size:20px; font-weight:900; color:#2563eb; text-transform:uppercase;">01 · Main Feature</div>
             <div style="font-size:31px; font-weight:800; color:#0f172a; margin:10px 0;">Smart Attendance</div>
             <div style="font-size:22px; color:#475569; line-height:1.35;">1 photo counts faces in-browser + 4-min student check-in &amp; Excel sheet.</div>
           </div>
-          <div style="background:#ffffff; border-radius:28px; padding:28px 24px; border:2px solid #cbd5e1; box-shadow:0 12px 25px rgba(15,23,42,0.06);">
+          <div id="fcard-2" style="background:#ffffff; border-radius:28px; padding:28px 24px; border:2px solid #cbd5e1; box-shadow:0 12px 25px rgba(15,23,42,0.06); transition:all 0.3s ease;">
             <div style="font-size:20px; font-weight:900; color:#059669; text-transform:uppercase;">02 · Real-Time</div>
             <div style="font-size:31px; font-weight:800; color:#0f172a; margin:10px 0;">Lesson Forum</div>
             <div style="font-size:22px; color:#475569; line-height:1.35;">Live questions &amp; suggestions, hidden-name option, and offline retry.</div>
           </div>
-          <div style="background:#ffffff; border-radius:28px; padding:28px 24px; border:2px solid #cbd5e1; box-shadow:0 12px 25px rgba(15,23,42,0.06);">
+          <div id="fcard-3" style="background:#ffffff; border-radius:28px; padding:28px 24px; border:2px solid #cbd5e1; box-shadow:0 12px 25px rgba(15,23,42,0.06); transition:all 0.3s ease;">
             <div style="font-size:20px; font-weight:900; color:#d97706; text-transform:uppercase;">03 · Interactive</div>
             <div style="font-size:31px; font-weight:800; color:#0f172a; margin:10px 0;">Polls &amp; Forms</div>
             <div style="font-size:22px; color:#475569; line-height:1.35;">Quick on-the-spot polls and multi-question forms with live bar charts.</div>
           </div>
-          <div style="background:#ffffff; border-radius:28px; padding:28px 24px; border:2px solid #cbd5e1; box-shadow:0 12px 25px rgba(15,23,42,0.06);">
+          <div id="fcard-4" style="background:#ffffff; border-radius:28px; padding:28px 24px; border:2px solid #cbd5e1; box-shadow:0 12px 25px rgba(15,23,42,0.06); transition:all 0.3s ease;">
             <div style="font-size:20px; font-weight:900; color:#7c3aed; text-transform:uppercase;">04 · Gemini AI</div>
             <div style="font-size:31px; font-weight:800; color:#0f172a; margin:10px 0;">Video Summary</div>
             <div style="font-size:22px; color:#475569; line-height:1.35;">Turns a recorded class into a 1-page summary with board formulas &amp; Q&amp;A.</div>
           </div>
-          <div style="background:#ffffff; border-radius:28px; padding:28px 24px; border:2px solid #cbd5e1; box-shadow:0 12px 25px rgba(15,23,42,0.06);">
+          <div id="fcard-5" style="background:#ffffff; border-radius:28px; padding:28px 24px; border:2px solid #cbd5e1; box-shadow:0 12px 25px rgba(15,23,42,0.06); transition:all 0.3s ease;">
             <div style="font-size:20px; font-weight:900; color:#db2777; text-transform:uppercase;">05 · Gemini AI</div>
             <div style="font-size:31px; font-weight:800; color:#0f172a; margin:10px 0;">Homework Review</div>
             <div style="font-size:22px; color:#475569; line-height:1.35;">Section-by-section PDF feedback without answer spoilers + class chart.</div>
@@ -615,31 +555,43 @@ async function main() {
       </div>
     `,
   });
-  await recordStageScene(browser, "01-intro", slide01Html, async (_stage, _ctx, dur) => {
-    await new Promise((r) => setTimeout(r, dur * 1000 * 0.85));
-  });
+  await recordKeyframedScene(browser, "01-intro", slide01Html, [{ ratio: 0, apply: async () => {} }]);
 
   // ===========================================================================
-  // SLIDE 2: Sign-In & Personal Weekly Timetable
+  // SLIDE 2: Sign-In & Personal Weekly Timetable (Lecturer LEFT, Student RIGHT)
   // ===========================================================================
+  console.log("Preparing clean snapshots for Slide 02 (Sign-In & Timetable)...");
   const freshStudentCtx = await browser.newContext({ viewport: { width: 495, height: 830 }, locale: "he-IL" });
   const freshStudentPage = await freshStudentCtx.newPage();
   freshStudentPage.on("load", () => void styleMobileAppForVideo(freshStudentPage));
   await freshStudentPage.goto(SITE_URL, { waitUntil: "networkidle" });
   await teacherPage.goto(SITE_URL, { waitUntil: "networkidle" });
 
+  const s02_teacherTimetable = await snapPage(teacherPage);
+  await freshStudentPage.getByLabel("אימייל").fill(state.students[0].email);
+  await freshStudentPage.getByLabel("סיסמה").fill(state.password);
+  const s02_studentSignInFilled = await snapPage(freshStudentPage);
+
+  await freshStudentPage.getByRole("button", { name: "כניסה", exact: true }).click();
+  await freshStudentPage.getByRole("heading", { name: "השיעורים שלי" }).waitFor({ timeout: 20_000 });
+  const s02_studentTimetable = await snapPage(freshStudentPage);
+
+  await freshStudentPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/attendance`, { waitUntil: "networkidle" });
+  await teacherPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/attendance`, { waitUntil: "networkidle" });
+  const s02_teacherLessonTabs = await snapPage(teacherPage);
+  const s02_studentLessonTabs = await snapPage(freshStudentPage);
+  await freshStudentCtx.close();
+
   const slide02Html = deckSlideHtml({
     slideNo: 2,
     pill: "Getting Started",
     accent: "#2563eb",
-    splashTitle: "Sign-In & Weekly Timetable",
-    splashSub: "One login opens today's lesson and all three classroom tabs",
     title: "Sign In Once, Open Today's Lesson",
     subtitle: "No room codes or separate links—every tool sits under the lesson.",
     steps: [
-      { title: "Email Sign-In", desc: "Students & lecturers sign in from their phone browser." },
+      { title: "Email Sign-In (Right)", desc: "Student signs in from their mobile browser." },
       { title: "Personal Weekly Timetable", desc: "Highlights the lesson happening right now." },
-      { title: "Three Lesson Tabs", desc: "Attendance · Forum · Homework in one tap." },
+      { title: "Three Lesson Tabs (Both)", desc: "Attendance · Forum · Homework in one tap." },
     ],
     rightHtml: twoPhonesRightHtml({
       leftRole: "Lecturer",
@@ -649,45 +601,60 @@ async function main() {
     }),
   });
 
-  await recordStageScene(browser, "02-signin", slide02Html, async (stagePage) => {
-    void dismissSplashAfter(stagePage, 2300);
-    const stop = startMirroring(stagePage, [
-      { page: teacherPage, imgId: "screen-1" },
-      { page: freshStudentPage, imgId: "screen-2" },
-    ]);
-    try {
-      await setActiveStep(stagePage, 1);
-      await new Promise((r) => setTimeout(r, 2300));
-      await freshStudentPage.getByLabel("אימייל").fill(state.students[0].email);
-      await freshStudentPage.getByLabel("סיסמה").fill(state.password);
-      await new Promise((r) => setTimeout(r, 1100));
-      await freshStudentPage.getByRole("button", { name: "כניסה", exact: true }).click();
-      await freshStudentPage.getByRole("heading", { name: "השיעורים שלי" }).waitFor({ timeout: 20_000 });
+  await recordKeyframedScene(browser, "02-signin", slide02Html, [
+    {
+      ratio: 0.0,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 1,
+          focus: "right",
+          screen1: s02_teacherTimetable,
+          screen2: s02_studentSignInFilled,
+        }),
+    },
+    {
+      ratio: 0.34,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 2,
+          focus: "right",
+          screen1: s02_teacherTimetable,
+          screen2: s02_studentTimetable,
+        }),
+    },
+    {
+      ratio: 0.66,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 3,
+          focus: "both",
+          screen1: s02_teacherLessonTabs,
+          screen2: s02_studentLessonTabs,
+        }),
+    },
+  ]);
 
-      await setActiveStep(stagePage, 2);
-      await new Promise((r) => setTimeout(r, 2200));
-
-      await setActiveStep(stagePage, 3);
-      await freshStudentPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/attendance`, { waitUntil: "networkidle" });
-      await teacherPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/attendance`, { waitUntil: "networkidle" });
-      await new Promise((r) => setTimeout(r, 2200));
-    } finally {
-      await stop();
-    }
-  });
-  await freshStudentCtx.close();
   await signInOnPage(studentPage, state.students[0].email);
 
   // ===========================================================================
   // SLIDE 3: Feature 1 (Part 1) — Photo Attendance & In-Browser Face Counting
   // ===========================================================================
+  console.log("Preparing clean snapshots for Slide 03 (Attendance Face Count)...");
   await teacherPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/attendance`, { waitUntil: "networkidle" });
+  const s03_beforePhoto = await snapPage(teacherPage);
+
+  await teacherPage.getByLabel("צילום הכיתה").setInputFiles(CLASS_PHOTO_PATH);
+  await teacherPage.getByText(/בתמונה נמצאו \d+ פנים/).waitFor({ timeout: 90_000 });
+  const s03_counted28Faces = await snapPage(teacherPage);
+
+  await teacherPage.getByRole("button", { name: "שליחה ופתיחת האישורים" }).click();
+  await teacherPage.getByRole("heading", { name: /נשארו/ }).waitFor({ timeout: 90_000 });
+  const s03_timerStarted = await snapPage(teacherPage);
+
   const slide03Html = deckSlideHtml({
     slideNo: 3,
     pill: "Feature 1 · Smart Attendance",
     accent: "#2563eb",
-    splashTitle: "Feature 1: Automatic Attendance",
-    splashSub: "One class photo counts 28 faces locally in the browser—privacy first",
     title: "One Class Photo Counts 28 Faces Locally",
     subtitle: "OpenCV.js & YuNet detect faces on the phone; only the number is sent.",
     steps: [
@@ -696,7 +663,7 @@ async function main() {
       { title: "Open 4-Minute Check-In", desc: "Students get 4 minutes to confirm attendance." },
     ],
     rightHtml: `
-      <div class="device-card">
+      <div class="device-card focused" id="card-left">
         <div class="device-header">
           <span class="device-role lecturer">Lecturer</span>
           <span class="device-user">Dr. Dana Cohen</span>
@@ -716,34 +683,57 @@ async function main() {
     `,
   });
 
-  await recordStageScene(browser, "03-attendance-photo", slide03Html, async (stagePage) => {
-    void dismissSplashAfter(stagePage, 2400);
-    const stop = startMirroring(stagePage, [{ page: teacherPage, imgId: "screen-1" }]);
-    try {
-      await setActiveStep(stagePage, 1);
-      await new Promise((r) => setTimeout(r, 2600));
-      await teacherPage.getByLabel("צילום הכיתה").setInputFiles(CLASS_PHOTO_PATH);
-      await setActiveStep(stagePage, 2);
-      await teacherPage.getByText(/בתמונה נמצאו \d+ פנים/).waitFor({ timeout: 90_000 });
-      await new Promise((r) => setTimeout(r, 1800));
-      await setActiveStep(stagePage, 3);
-      await teacherPage.getByRole("button", { name: "שליחה ופתיחת האישורים" }).click();
-      await teacherPage.getByRole("heading", { name: /נשארו/ }).waitFor({ timeout: 90_000 });
-      await new Promise((r) => setTimeout(r, 1800));
-    } finally {
-      await stop();
-    }
-  });
+  await recordKeyframedScene(browser, "03-attendance-photo", slide03Html, [
+    {
+      ratio: 0.0,
+      apply: (stage) => applyStageState(stage, { step: 1, screen1: s03_beforePhoto }),
+    },
+    {
+      ratio: 0.34,
+      apply: (stage) => applyStageState(stage, { step: 2, screen1: s03_counted28Faces }),
+    },
+    {
+      ratio: 0.68,
+      apply: (stage) => applyStageState(stage, { step: 3, screen1: s03_timerStarted }),
+    },
+  ]);
 
   // ===========================================================================
   // SLIDE 4: Feature 1 (Part 2) — Live Confirmations & Sharing the Numbered Photo
   // ===========================================================================
+  console.log("Preparing clean snapshots for Slide 04 (Confirmations & Numbered Photo)...");
   await studentPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/attendance`, { waitUntil: "networkidle" });
   const confirmRows = state.students.slice(1, 28).map((s) => ({
     lesson_id: state.activeLessonId,
     student_id: s.id,
   }));
   await db.from("attendance_confirmations").insert(confirmRows);
+
+  const s04_studentReadyToConfirm = await snapPage(studentPage);
+  const btnConfirm = studentPage.getByRole("button", { name: "הייתי בשיעור" });
+  if (await btnConfirm.isVisible()) await btnConfirm.click();
+  await studentPage.getByText("אישרת שהיית בשיעור.").waitFor({ timeout: 10_000 });
+  const s04_studentConfirmed = await snapPage(studentPage);
+
+  // 29th student confirms -> 29 confirmed vs 28 faces
+  await db.from("attendance_confirmations").insert({
+    lesson_id: state.activeLessonId,
+    student_id: state.students[28].id,
+  });
+  await db
+    .from("attendance_rounds")
+    .update({ expires_at: new Date(Date.now() - 1000).toISOString() })
+    .eq("lesson_id", state.activeLessonId);
+  await teacherPage.reload({ waitUntil: "networkidle" });
+  await teacherPage.getByRole("button", { name: "שיתוף התמונה עם מספרים" }).waitFor({ timeout: 20_000 });
+  const s04_teacher29vs28BeforeShare = await snapPage(teacherPage);
+
+  await teacherPage.getByRole("button", { name: "שיתוף התמונה עם מספרים" }).click();
+  await teacherPage.getByText("התמונה שותפה עם הסטודנטים שאישרו.", { exact: false }).waitFor({ timeout: 30_000 });
+  await studentPage.reload({ waitUntil: "networkidle" });
+  await studentPage.getByRole("heading", { name: "מה המספר שלך בתמונה?" }).waitFor({ timeout: 15_000 });
+  const s04_teacherShared = await snapPage(teacherPage);
+  const s04_studentPicker = await snapPage(studentPage);
 
   const slide04Html = deckSlideHtml({
     slideNo: 4,
@@ -752,9 +742,9 @@ async function main() {
     title: "29 Confirmations vs. 28 Faces",
     subtitle: "When more students confirm than faces found, the numbered photo is shared.",
     steps: [
-      { title: "One-Tap Student Check-In", desc: "Students tap 'I was in the lesson' within 4 minutes." },
-      { title: "29 Confirmed > 28 Faces", desc: "Detects that someone confirmed from outside the hall." },
-      { title: "Share Numbered Class Photo", desc: "Draws a number (1–28) on every face for verification." },
+      { title: "One-Tap Check-In (Right)", desc: "Student taps 'I was in the lesson' within 4 minutes." },
+      { title: "29 Confirmed > 28 Faces (Left)", desc: "Lecturer sees excess confirmations and numbered preview." },
+      { title: "Numbered Photo Shared (Both)", desc: "Every student who confirmed now sees numbers 1–28." },
     ],
     rightHtml: twoPhonesRightHtml({
       leftRole: "Lecturer",
@@ -764,45 +754,53 @@ async function main() {
     }),
   });
 
-  await recordStageScene(browser, "04-attendance-confirm", slide04Html, async (stagePage) => {
-    const stop = startMirroring(stagePage, [
-      { page: teacherPage, imgId: "screen-1" },
-      { page: studentPage, imgId: "screen-2" },
-    ]);
-    try {
-      await setActiveStep(stagePage, 1);
-      await new Promise((r) => setTimeout(r, 900));
-      const btn = studentPage.getByRole("button", { name: "הייתי בשיעור" });
-      if (await btn.isVisible()) await btn.click();
-
-      await db.from("attendance_confirmations").insert({
-        lesson_id: state.activeLessonId,
-        student_id: state.students[28].id,
-      });
-      await new Promise((r) => setTimeout(r, 1200));
-
-      await setActiveStep(stagePage, 2);
-      await db
-        .from("attendance_rounds")
-        .update({ expires_at: new Date(Date.now() - 1000).toISOString() })
-        .eq("lesson_id", state.activeLessonId);
-      await teacherPage.reload({ waitUntil: "networkidle" });
-      await teacherPage.getByRole("button", { name: "שיתוף התמונה עם מספרים" }).waitFor({ timeout: 20_000 });
-      await new Promise((r) => setTimeout(r, 1300));
-
-      await setActiveStep(stagePage, 3);
-      await teacherPage.getByRole("button", { name: "שיתוף התמונה עם מספרים" }).click();
-      await teacherPage.getByText("התמונה שותפה עם הסטודנטים שאישרו.", { exact: false }).waitFor({ timeout: 30_000 });
-      await studentPage.reload({ waitUntil: "networkidle" });
-      await new Promise((r) => setTimeout(r, 1200));
-    } finally {
-      await stop();
-    }
-  });
+  await recordKeyframedScene(browser, "04-attendance-confirm", slide04Html, [
+    {
+      ratio: 0.0,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 1,
+          focus: "right",
+          screen1: s03_timerStarted,
+          screen2: s04_studentReadyToConfirm,
+        }),
+    },
+    {
+      ratio: 0.22,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 1,
+          focus: "right",
+          screen1: s03_timerStarted,
+          screen2: s04_studentConfirmed,
+        }),
+    },
+    {
+      ratio: 0.46,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 2,
+          focus: "left",
+          screen1: s04_teacher29vs28BeforeShare,
+          screen2: s04_studentConfirmed,
+        }),
+    },
+    {
+      ratio: 0.72,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 3,
+          focus: "both",
+          screen1: s04_teacherShared,
+          screen2: s04_studentPicker,
+        }),
+    },
+  ]);
 
   // ===========================================================================
   // SLIDE 5: Feature 1 (Part 3) — Picking a Face Number, Conflict Resolution & Excel
   // ===========================================================================
+  console.log("Preparing clean snapshots for Slide 05 (Number Pick & Conflict Resolution)...");
   const otherClaims = [
     { lesson_id: state.activeLessonId, student_id: state.students[1].id, number: 3 },
     { lesson_id: state.activeLessonId, student_id: state.students[2].id, number: null },
@@ -814,6 +812,24 @@ async function main() {
   ];
   await db.from("number_claims").insert(otherClaims);
 
+  await studentPage.getByRole("button", { name: "3", exact: true }).click();
+  const s05_studentPicked3 = await snapPage(studentPage);
+
+  await studentPage.getByRole("button", { name: "אני מספר 3" }).click();
+  await teacherPage.reload({ waitUntil: "networkidle" });
+  await teacherPage.getByText("2 סטודנטים בחרו את מספר 3").first().waitFor({ timeout: 15_000 });
+  // Scroll teacher page so the conflict card is centered and clear
+  await teacherPage.evaluate(() => window.scrollTo({ top: 240, behavior: "instant" }));
+  const s05_teacherConflictOn3 = await snapPage(teacherPage);
+
+  const approveBtn = teacherPage.getByRole("button", { name: "אישור הבחירה של נועה לוי" });
+  if (await approveBtn.isVisible()) await approveBtn.click();
+  await studentPage.reload({ waitUntil: "networkidle" });
+  await studentPage.getByText("בחרת את מספר 3: אושר").waitFor({ timeout: 15_000 });
+  await teacherPage.evaluate(() => window.scrollTo({ top: 440, behavior: "instant" }));
+  const s05_teacherSheetResolved = await snapPage(teacherPage);
+  const s05_studentApproved = await snapPage(studentPage);
+
   const slide05Html = deckSlideHtml({
     slideNo: 5,
     pill: "Feature 1 · Smart Attendance",
@@ -821,9 +837,9 @@ async function main() {
     title: "Pick Your Face Number & Export Excel",
     subtitle: "Unique picks count immediately; duplicate picks go to the lecturer.",
     steps: [
-      { title: "Student Picks Face #3", desc: "Noa selects number 3 from the numbered class photo." },
-      { title: "Resolve Conflict in 1 Tap", desc: "Two students claimed #3—the lecturer approves Noa." },
-      { title: "Live Sheet & Excel Export", desc: "Manual override per row + right-to-left .xlsx download." },
+      { title: "Student Picks Face #3 (Right)", desc: "Noa selects number 3 from the numbered class photo." },
+      { title: "Resolve Conflict in 1 Tap (Left)", desc: "Two students claimed #3—the lecturer approves Noa." },
+      { title: "Live Sheet & Excel Export (Both)", desc: "Manual override per row + right-to-left .xlsx download." },
     ],
     rightHtml: twoPhonesRightHtml({
       leftRole: "Lecturer",
@@ -833,51 +849,74 @@ async function main() {
     }),
   });
 
-  await recordStageScene(browser, "05-attendance-resolve", slide05Html, async (stagePage) => {
-    const stop = startMirroring(stagePage, [
-      { page: teacherPage, imgId: "screen-1" },
-      { page: studentPage, imgId: "screen-2" },
-    ]);
-    try {
-      await setActiveStep(stagePage, 1);
-      await studentPage.getByRole("button", { name: "3", exact: true }).click();
-      await new Promise((r) => setTimeout(r, 700));
-      await studentPage.getByRole("button", { name: "אני מספר 3" }).click();
-      await teacherPage.reload({ waitUntil: "networkidle" });
-      await new Promise((r) => setTimeout(r, 1400));
-
-      await setActiveStep(stagePage, 2);
-      const approveBtn = teacherPage.getByRole("button", { name: "אישור הבחירה של נועה לוי" });
-      if (await approveBtn.isVisible()) await approveBtn.click();
-      await studentPage.reload({ waitUntil: "networkidle" });
-      await new Promise((r) => setTimeout(r, 1200));
-
-      await setActiveStep(stagePage, 3);
-      await teacherPage.evaluate(() => window.scrollBy({ top: 360, behavior: "smooth" }));
-      await new Promise((r) => setTimeout(r, 1300));
-    } finally {
-      await stop();
-    }
-  });
+  await recordKeyframedScene(browser, "05-attendance-resolve", slide05Html, [
+    {
+      ratio: 0.0,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 1,
+          focus: "right",
+          screen1: s04_teacherShared,
+          screen2: s05_studentPicked3,
+        }),
+    },
+    {
+      ratio: 0.34,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 2,
+          focus: "left",
+          screen1: s05_teacherConflictOn3,
+          screen2: s05_studentPicked3,
+        }),
+    },
+    {
+      ratio: 0.68,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 3,
+          focus: "both",
+          screen1: s05_teacherSheetResolved,
+          screen2: s05_studentApproved,
+        }),
+    },
+  ]);
 
   // ===========================================================================
-  // SLIDE 6: Feature 2 — Real-Time Lesson Forum
+  // SLIDE 6: Feature 2 — Real-Time Lesson Forum (One screen acts at a time!)
   // ===========================================================================
+  console.log("Preparing clean snapshots for Slide 06 (Lesson Forum)...");
   await teacherPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/forum`, { waitUntil: "networkidle" });
   await studentPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/forum`, { waitUntil: "networkidle" });
+  const s06_teacherEmptyForum = await snapPage(teacherPage);
+
+  await studentPage.getByLabel("הודעה חדשה").fill("אפשר להראות עוד דוגמה להסתברות מותנית עם שלוש קוביות?");
+  await studentPage.getByLabel("להסתיר את השם שלי מהכיתה").check();
+  const s06_studentComposingHidden = await snapPage(studentPage);
+
+  await studentPage.getByRole("button", { name: "שליחה" }).click();
+  await teacherPage.getByText("אפשר להראות עוד דוגמה", { exact: false }).waitFor({ timeout: 10_000 });
+  const s06_teacherReceivedQuestion = await snapPage(teacherPage);
+  const s06_studentPostedQuestion = await snapPage(studentPage);
+
+  const article = teacherPage.locator("article", { hasText: "אפשר להראות עוד דוגמה" });
+  await article.getByRole("button", { name: "תגובה" }).click();
+  await teacherPage.getByRole("textbox", { name: "תגובה" }).fill("כן, מיד נפתור תרגיל כזה על הלוח.");
+  await teacherPage.getByRole("button", { name: "שליחה" }).click();
+  await studentPage.getByText("כן, מיד נפתור תרגיל כזה על הלוח.").waitFor({ timeout: 10_000 });
+  const s06_teacherReplied = await snapPage(teacherPage);
+  const s06_studentWithReply = await snapPage(studentPage);
 
   const slide06Html = deckSlideHtml({
     slideNo: 6,
     pill: "Feature 2 · Lesson Forum",
     accent: "#059669",
-    splashTitle: "Feature 2: Real-Time Lesson Forum",
-    splashSub: "Live questions & suggestions, anonymous classmate mode, and inline lecturer replies",
     title: "Live Questions & Hidden-Name Mode",
     subtitle: "Students ask in real time without fear of judgment; messages survive offline drops.",
     steps: [
-      { title: "Hide Name from Classmates", desc: "Peers see 'Hidden Name'; lecturer sees the author." },
-      { title: "Instant Realtime Delivery", desc: "Appears on every phone in under 2 seconds." },
-      { title: "Inline Lecturer Reply", desc: "Teacher replies directly underneath the question." },
+      { title: "Student Writes Question (Right)", desc: "Checks 'Hide my name from the class' before sending." },
+      { title: "Appears Live for Lecturer (Left)", desc: "Classmates see 'Hidden Name'; lecturer sees the author." },
+      { title: "Inline Lecturer Reply (Both)", desc: "Teacher replies directly underneath the question." },
     ],
     rightHtml: twoPhonesRightHtml({
       leftRole: "Lecturer",
@@ -887,52 +926,91 @@ async function main() {
     }),
   });
 
-  await recordStageScene(browser, "06-forum", slide06Html, async (stagePage) => {
-    void dismissSplashAfter(stagePage, 2300);
-    const stop = startMirroring(stagePage, [
-      { page: teacherPage, imgId: "screen-1" },
-      { page: studentPage, imgId: "screen-2" },
-    ]);
-    try {
-      await setActiveStep(stagePage, 1);
-      await new Promise((r) => setTimeout(r, 2400));
-      await studentPage.getByLabel("הודעה חדשה").fill("אפשר להראות עוד דוגמה להסתברות מותנית עם שלוש קוביות?");
-      await studentPage.getByLabel("להסתיר את השם שלי מהכיתה").check();
-      await new Promise((r) => setTimeout(r, 900));
-
-      await setActiveStep(stagePage, 2);
-      await studentPage.getByRole("button", { name: "שליחה" }).click();
-      await teacherPage.getByText("אפשר להראות עוד דוגמה", { exact: false }).waitFor({ timeout: 10_000 });
-      await new Promise((r) => setTimeout(r, 2600));
-
-      await setActiveStep(stagePage, 3);
-      const article = teacherPage.locator("article", { hasText: "אפשר להראות עוד דוגמה" });
-      await article.getByRole("button", { name: "תגובה" }).click();
-      await teacherPage.getByRole("textbox", { name: "תגובה" }).fill("כן, מיד נפתור תרגיל כזה על הלוח.");
-      await new Promise((r) => setTimeout(r, 900));
-      await teacherPage.getByRole("button", { name: "שליחה" }).click();
-      await studentPage.getByText("כן, מיד נפתור תרגיל כזה על הלוח.").waitFor({ timeout: 10_000 });
-      await new Promise((r) => setTimeout(r, 4200));
-    } finally {
-      await stop();
-    }
-  });
+  await recordKeyframedScene(browser, "06-forum", slide06Html, [
+    {
+      ratio: 0.0,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 1,
+          focus: "right",
+          screen1: s06_teacherEmptyForum,
+          screen2: s06_studentComposingHidden,
+        }),
+    },
+    {
+      ratio: 0.36,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 2,
+          focus: "left",
+          screen1: s06_teacherReceivedQuestion,
+          screen2: s06_studentPostedQuestion,
+        }),
+    },
+    {
+      ratio: 0.68,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 3,
+          focus: "both",
+          screen1: s06_teacherReplied,
+          screen2: s06_studentWithReply,
+        }),
+    },
+  ]);
 
   // ===========================================================================
-  // SLIDE 7: Feature 3 — Quick Polls & Forms
+  // SLIDE 7: Feature 3 — Quick Polls & Forms (One screen acts at a time!)
   // ===========================================================================
+  console.log("Preparing clean snapshots for Slide 07 (Polls & Forms)...");
+  await teacherPage.getByRole("button", { name: "סקר חדש" }).click();
+  await teacherPage.getByLabel("שאלת הסקר").fill("עד כמה ברור המעבר ממרחב המדגם לנוסחת בייס?");
+  await teacherPage.getByLabel("אפשרות 1").fill("ברור לגמרי");
+  await teacherPage.getByLabel("אפשרות 2").fill("צריך עוד דוגמה");
+  const s07_teacherComposingPoll = await snapPage(teacherPage);
+
+  await teacherPage.getByRole("button", { name: "פרסום הסקר" }).click();
+  const pollCard = studentPage.getByRole("article", { name: /סקר: עד כמה ברור/ });
+  await pollCard.waitFor({ timeout: 10_000 });
+  await studentPage.evaluate(() => window.scrollTo({ top: 260, behavior: "instant" }));
+  await teacherPage.evaluate(() => window.scrollTo({ top: 260, behavior: "instant" }));
+  const s07_teacherPublishedPoll = await snapPage(teacherPage);
+  const s07_studentPollReady = await snapPage(studentPage);
+
+  await pollCard.getByRole("button", { name: "ברור לגמרי" }).click();
+  const { data: surveyRow } = await db
+    .from("surveys")
+    .select("id")
+    .eq("lesson_id", state.activeLessonId)
+    .eq("kind", "poll")
+    .order("published_at", { ascending: false })
+    .limit(1)
+    .single();
+  if (surveyRow) {
+    const votes = state.students.slice(1, 20).map((s, idx) => ({
+      survey_id: surveyRow.id,
+      student_id: s.id,
+      value: { q1: idx % 4 === 0 ? 1 : 0 },
+    }));
+    await db.from("answers").insert(votes);
+  }
+  await teacherPage.reload({ waitUntil: "networkidle" });
+  await studentPage.reload({ waitUntil: "networkidle" });
+  await teacherPage.evaluate(() => window.scrollTo({ top: 320, behavior: "instant" }));
+  await studentPage.evaluate(() => window.scrollTo({ top: 280, behavior: "instant" }));
+  const s07_teacherChartLive = await snapPage(teacherPage);
+  const s07_studentChartLive = await snapPage(studentPage);
+
   const slide07Html = deckSlideHtml({
     slideNo: 7,
     pill: "Feature 3 · Polls & Forms",
     accent: "#d97706",
-    splashTitle: "Feature 3: Quick Polls & Forms",
-    splashSub: "Launch an on-the-spot comprehension poll in seconds and watch results live",
     title: "On-the-Spot Polls with Live Charts",
     subtitle: "Check class understanding in seconds—plus multi-question draft forms.",
     steps: [
-      { title: "Create Poll in Seconds", desc: "Lecturer types a question & options inside the forum." },
-      { title: "Students Vote on Their Phone", desc: "Appears immediately with no page reload." },
-      { title: "Live Bar Chart Distribution", desc: "Updates in real time as 20+ students vote." },
+      { title: "Create Poll in Seconds (Left)", desc: "Lecturer types a question & options inside the forum." },
+      { title: "Students Vote on Phone (Right)", desc: "Appears immediately on the student's screen." },
+      { title: "Live Bar Chart Distribution (Both)", desc: "Updates in real time as 20 students vote (15 vs. 5)." },
     ],
     rightHtml: twoPhonesRightHtml({
       leftRole: "Lecturer",
@@ -942,75 +1020,84 @@ async function main() {
     }),
   });
 
-  await recordStageScene(browser, "07-polls", slide07Html, async (stagePage) => {
-    void dismissSplashAfter(stagePage, 2300);
-    const stop = startMirroring(stagePage, [
-      { page: teacherPage, imgId: "screen-1" },
-      { page: studentPage, imgId: "screen-2" },
-    ]);
-    try {
-      await setActiveStep(stagePage, 1);
-      await new Promise((r) => setTimeout(r, 2400));
-      await teacherPage.getByRole("button", { name: "סקר חדש" }).click();
-      await teacherPage.getByLabel("שאלת הסקר").fill("עד כמה ברור המעבר ממרחב המדגם לנוסחת בייס?");
-      await teacherPage.getByLabel("אפשרות 1").fill("ברור לגמרי");
-      await teacherPage.getByLabel("אפשרות 2").fill("צריך עוד דוגמה");
-      await new Promise((r) => setTimeout(r, 1200));
-      await teacherPage.getByRole("button", { name: "פרסום הסקר" }).click();
-
-      await setActiveStep(stagePage, 2);
-      const pollCard = studentPage.getByRole("article", { name: /סקר: עד כמה ברור/ });
-      await pollCard.waitFor({ timeout: 10_000 });
-      await new Promise((r) => setTimeout(r, 1400));
-      await pollCard.getByRole("button", { name: "ברור לגמרי" }).click();
-      await new Promise((r) => setTimeout(r, 1400));
-
-      await setActiveStep(stagePage, 3);
-      const { data: surveyRow } = await db
-        .from("surveys")
-        .select("id")
-        .eq("lesson_id", state.activeLessonId)
-        .eq("kind", "poll")
-        .order("published_at", { ascending: false })
-        .limit(1)
-        .single();
-      if (surveyRow) {
-        const votes = state.students.slice(1, 20).map((s, idx) => ({
-          survey_id: surveyRow.id,
-          student_id: s.id,
-          value: { q1: idx % 4 === 0 ? 1 : 0 },
-        }));
-        await db.from("answers").insert(votes);
-      }
-      await teacherPage.reload({ waitUntil: "networkidle" });
-      await studentPage.reload({ waitUntil: "networkidle" });
-      await teacherPage.evaluate(() => window.scrollBy({ top: 260, behavior: "smooth" }));
-      await studentPage.evaluate(() => window.scrollBy({ top: 260, behavior: "smooth" }));
-      await new Promise((r) => setTimeout(r, 4200));
-    } finally {
-      await stop();
-    }
-  });
+  await recordKeyframedScene(browser, "07-polls", slide07Html, [
+    {
+      ratio: 0.0,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 1,
+          focus: "left",
+          screen1: s07_teacherComposingPoll,
+          screen2: s06_studentWithReply,
+        }),
+    },
+    {
+      ratio: 0.36,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 2,
+          focus: "right",
+          screen1: s07_teacherPublishedPoll,
+          screen2: s07_studentPollReady,
+        }),
+    },
+    {
+      ratio: 0.66,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 3,
+          focus: "both",
+          screen1: s07_teacherChartLive,
+          screen2: s07_studentChartLive,
+        }),
+    },
+  ]);
 
   // ===========================================================================
   // SLIDE 8: Feature 4 — AI Video Summary (10-Min Probability Tutorial)
   // ===========================================================================
+  console.log("Preparing clean snapshots for Slide 08 (AI Video Summary)...");
   await db.from("lesson_summaries").delete().eq("lesson_id", state.pastLessonId);
   await teacherPage.goto(`${SITE_URL}/lessons/${state.pastLessonId}/summary`, { waitUntil: "networkidle" });
   await studentPage.goto(`${SITE_URL}/lessons/${state.pastLessonId}/summary`, { waitUntil: "networkidle" });
+
+  await teacherPage.getByLabel("הקלטת השיעור").setInputFiles(LESSON_VIDEO_PATH);
+  const s08_teacherUploadReady = await snapPage(teacherPage);
+  const s08_studentWaiting = await snapPage(studentPage);
+
+  await db.from("lesson_summaries").upsert({
+    lesson_id: state.pastLessonId,
+    status: "ready",
+    started_at: new Date(Date.now() - 120_000).toISOString(),
+    finished_at: new Date().toISOString(),
+    body: SUMMARY_MARKDOWN,
+    published: false,
+  });
+  await teacherPage.reload({ waitUntil: "networkidle" });
+  await teacherPage.getByRole("button", { name: "פרסום לכיתה" }).waitFor({ timeout: 15_000 });
+  const s08_teacherPrivateReview = await snapPage(teacherPage);
+
+  await teacherPage.getByRole("button", { name: "פרסום לכיתה" }).click();
+  await teacherPage.getByText("פורסם לכיתה").waitFor({ timeout: 10_000 });
+  await studentPage.reload({ waitUntil: "networkidle" });
+  await studentPage.getByRole("article", { name: "הסיכום" }).waitFor({ timeout: 15_000 });
+  const s08_teacherPublishedTop = await snapPage(teacherPage);
+  const s08_studentPublishedTop = await snapPage(studentPage);
+
+  // Scroll student page down to show the conditional probability formulas & student Q&A
+  await studentPage.evaluate(() => window.scrollTo({ top: 260, behavior: "instant" }));
+  const s08_studentPublishedFormulas = await snapPage(studentPage);
 
   const slide08Html = deckSlideHtml({
     slideNo: 8,
     pill: "Feature 4 · AI Video Summary",
     accent: "#7c3aed",
-    splashTitle: "Feature 4: AI Video Summary",
-    splashSub: "Turns our 10-minute Probability Tutorial recording into a 1-page study sheet",
     title: "10-Min Tutorial → 1-Page Summary",
     subtitle: "Gemini transcribes speech & board formulas, then runs a self-check pass.",
     steps: [
-      { title: "Upload Class Recording", desc: "10-minute Hebrew probability tutorial video." },
-      { title: "Structured 1-Page Document", desc: "Key terms in bold, board formulas, and student Q&A." },
-      { title: "Review, Edit & Publish", desc: "Private to the lecturer until published to the class." },
+      { title: "Upload Class Recording (Left)", desc: "Lecturer uploads the 10-min probability tutorial video." },
+      { title: "Private 1-Page Review (Left)", desc: "Key terms in bold, board formulas, and student Q&A." },
+      { title: "Publish to Class (Right)", desc: "Students immediately read & print the structured summary." },
     ],
     rightHtml: twoPhonesRightHtml({
       leftRole: "Lecturer",
@@ -1020,71 +1107,172 @@ async function main() {
     }),
   });
 
-  await recordStageScene(browser, "08-summary", slide08Html, async (stagePage) => {
-    void dismissSplashAfter(stagePage, 2400);
-    const stop = startMirroring(stagePage, [
-      { page: teacherPage, imgId: "screen-1" },
-      { page: studentPage, imgId: "screen-2" },
-    ]);
-    try {
-      await setActiveStep(stagePage, 1);
-      await new Promise((r) => setTimeout(r, 2500));
-      await teacherPage.getByLabel("הקלטת השיעור").setInputFiles(LESSON_VIDEO_PATH);
-      await new Promise((r) => setTimeout(r, 1200));
-
-      await db.from("lesson_summaries").upsert({
-        lesson_id: state.pastLessonId,
-        status: "in_progress",
-        started_at: new Date().toISOString(),
-        published: false,
-      });
-      await teacherPage.reload({ waitUntil: "networkidle" });
-      await new Promise((r) => setTimeout(r, 1500));
-
-      await setActiveStep(stagePage, 2);
-      await db.from("lesson_summaries").upsert({
-        lesson_id: state.pastLessonId,
-        status: "ready",
-        started_at: new Date(Date.now() - 120_000).toISOString(),
-        finished_at: new Date().toISOString(),
-        body: SUMMARY_MARKDOWN,
-        published: false,
-      });
-      await teacherPage.reload({ waitUntil: "networkidle" });
-      await teacherPage.getByRole("button", { name: "פרסום לכיתה" }).waitFor({ timeout: 15_000 });
-      await new Promise((r) => setTimeout(r, 2800));
-
-      await setActiveStep(stagePage, 3);
-      await teacherPage.getByRole("button", { name: "פרסום לכיתה" }).click();
-      await studentPage.reload({ waitUntil: "networkidle" });
-      await studentPage.getByRole("article", { name: "הסיכום" }).waitFor({ timeout: 15_000 });
-      await new Promise((r) => setTimeout(r, 2600));
-      await studentPage.evaluate(() => window.scrollBy({ top: 280, behavior: "smooth" }));
-      await teacherPage.evaluate(() => window.scrollBy({ top: 280, behavior: "smooth" }));
-      await new Promise((r) => setTimeout(r, 4200));
-    } finally {
-      await stop();
-    }
-  });
+  await recordKeyframedScene(browser, "08-summary", slide08Html, [
+    {
+      ratio: 0.0,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 1,
+          focus: "left",
+          screen1: s08_teacherUploadReady,
+          screen2: s08_studentWaiting,
+        }),
+    },
+    {
+      ratio: 0.30,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 2,
+          focus: "left",
+          screen1: s08_teacherPrivateReview,
+          screen2: s08_studentWaiting,
+        }),
+    },
+    {
+      ratio: 0.62,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 3,
+          focus: "right",
+          screen1: s08_teacherPublishedTop,
+          screen2: s08_studentPublishedTop,
+        }),
+    },
+    {
+      ratio: 0.82,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 3,
+          focus: "right",
+          screen1: s08_teacherPublishedTop,
+          screen2: s08_studentPublishedFormulas,
+        }),
+    },
+  ]);
 
   // ===========================================================================
   // SLIDE 9: Feature 5 — AI Homework Review & Class Comparison Chart
   // ===========================================================================
+  console.log("Preparing clean snapshots for Slide 09 (AI Homework Review & Class Chart)...");
   await teacherPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/homework`, { waitUntil: "networkidle" });
   await studentPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/homework`, { waitUntil: "networkidle" });
+
+  await teacherPage.evaluate(() => window.scrollTo({ top: 280, behavior: "instant" }));
+  const s09_teacherBeforeNoa = await snapPage(teacherPage);
+
+  await studentPage.getByLabel("פתרון לבדיקה (PDF)").setInputFiles(HW_PARTIAL_PDF);
+  const s09_studentPdfSelected = await snapPage(studentPage);
+
+  const noaSections = [
+    {
+      id: "q1_a",
+      question: 1,
+      section: 1,
+      score: 75,
+      answered: true,
+      meets: "הסטודנטית ציינה נכון שגודל מרחב המדגם בהטלת שתי קוביות הוא 36 תוצאות.",
+      missing: "חסרה הגדרה מפורשת של מרחב המדגם כקבוצת זוגות סדורים ונימוק מתמטי לכפל האפשרויות.",
+      direction: "מומלץ להציג את צורת הרישום של הזוגות האפשריים ולהסביר כיצד מחושב גודל המרחב.",
+    },
+    {
+      id: "q1_b",
+      question: 1,
+      section: 2,
+      score: 90,
+      answered: true,
+      meets: "זיהוי נכון של מספר הזוגות שסכומם 7 וחישוב מדויק של ההסתברות.",
+      missing: "פירוט ששת הזוגות עצמם לא נכתב במפורש בפתרון.",
+      direction: "כדאי לרשום במפורש את כל הזוגות הסדורים המקיימים את התנאי.",
+    },
+    {
+      id: "q1_c",
+      question: 1,
+      section: 3,
+      score: 50,
+      answered: true,
+      meets: "זיהוי נכון של מספר הזוגות המתאימים תחת התנאי שההטלה הראשונה זוגית.",
+      missing: "החלוקה בוצעה בגודל מרחב המדגם המקורי במקום במרחב המדגם המצומצם.",
+      direction: "בדקי כמה תוצאות אפשריות קיימות במרחב המצומצם כאשר ידוע שהראשונה זוגית.",
+    },
+    {
+      id: "q2_a",
+      question: 2,
+      section: 1,
+      score: 60,
+      answered: true,
+      meets: "התחלה נכונה עם ההסתברות לכדור אדום ראשון וזיהוי מכפלת השלבים.",
+      missing: "בהוצאה השנייה נלקח מכנה של הוצאה עם החזרה במקום ללא החזרה.",
+      direction: "עדכני את מספר הכדורים הכולל בכד לאחר ההוצאה הראשונה.",
+    },
+    {
+      id: "q2_b",
+      question: 2,
+      section: 2,
+      score: 85,
+      answered: true,
+      meets: "פירוק נכון לשני מקרים זרים לפי צבע הכדור הראשון ושימוש בחוק ההסתברות השלמה.",
+      missing: "חוסר פירוט קצר בצמצום השבר הסופי.",
+      direction: "מומלץ להציג גם את השבר המצומצם או לבדוק התאמה לשיקולי סימטריה.",
+    },
+    {
+      id: "q3_a",
+      question: 3,
+      section: 1,
+      score: 80,
+      answered: true,
+      meets: "שימוש נכון בנוסחת ההסתברות השלמה והצבת שני המקרים (חולה ובריא).",
+      missing: "עיגול קל בשלב הביניים.",
+      direction: "כדאי לשמור על ארבע ספרות אחרי הנקודה עד לשלב הסופי.",
+    },
+    {
+      id: "q3_b",
+      question: 3,
+      section: 2,
+      score: 85,
+      answered: true,
+      meets: "שימוש נכון במשפט בייס והסבר מילולי בהיר על השפעת נדירות המחלה.",
+      missing: "השוואה מספרית בין מספר החיוביים הבריאים לחיוביים החולים הייתה מחזקת את הנימוק.",
+      direction: "אפשר להדגים על מדגם של 1,000 נבדקים כדי להמחיש את יחס החיוביים השגויים.",
+    },
+  ];
+
+  await db.from("homework_checks").upsert({
+    homework_id: state.homeworkId,
+    student_id: state.students[0].id,
+    check_number: 1,
+    overall: 76,
+    section_scores: noaSections.map(({ id, question, section, score }) => ({ id, question, section, score })),
+    question_scores: [
+      { id: "q1", question: 1, score: 72 },
+      { id: "q2", question: 2, score: 73 },
+      { id: "q3", question: 3, score: 83 },
+    ],
+    report: { sections: noaSections },
+  });
+
+  await studentPage.reload({ waitUntil: "networkidle" });
+  await teacherPage.reload({ waitUntil: "networkidle" });
+  await teacherPage.evaluate(() => window.scrollTo({ top: 320, behavior: "instant" }));
+  const s09_teacherUpdatedChart = await snapPage(teacherPage);
+
+  // Student view 1: Overall score + Question chips + Section 1a feedback
+  await studentPage.evaluate(() => window.scrollTo({ top: 240, behavior: "instant" }));
+  const s09_studentReportTop = await snapPage(studentPage);
+
+  // Student view 2: Class comparison chart with "(המקום שלך)" highlighted
+  await studentPage.evaluate(() => window.scrollTo({ top: 1320, behavior: "instant" }));
+  const s09_studentClassChart = await snapPage(studentPage);
 
   const slide09Html = deckSlideHtml({
     slideNo: 9,
     pill: "Feature 5 · AI Homework Review",
     accent: "#db2777",
-    splashTitle: "Feature 5: AI Homework Review",
-    splashSub: "Deep section-by-section PDF feedback without giving away the answer + class chart",
     title: "Instant AI Review & Class Chart",
     subtitle: "Up to 3 checks per homework—guides improvement without spoiling answers.",
     steps: [
-      { title: "Upload Solution PDF", desc: "Student submits their Probability Homework 3 PDF." },
-      { title: "3-Part Section Feedback", desc: "What meets requirements, what's missing & next direction." },
-      { title: "Interactive Class Ranking", desc: "Compare scores overall or filter by specific question." },
+      { title: "Upload Solution PDF (Right)", desc: "Student submits their Probability Homework 3 PDF." },
+      { title: "3-Part Section Feedback (Right)", desc: "What meets requirements, what's missing & next direction." },
+      { title: "Class Comparison Chart (Both)", desc: "Ranks scores across the class and highlights your place." },
     ],
     rightHtml: twoPhonesRightHtml({
       leftRole: "Lecturer",
@@ -1094,126 +1282,38 @@ async function main() {
     }),
   });
 
-  await recordStageScene(browser, "09-homework", slide09Html, async (stagePage) => {
-    void dismissSplashAfter(stagePage, 2400);
-    const stop = startMirroring(stagePage, [
-      { page: teacherPage, imgId: "screen-1" },
-      { page: studentPage, imgId: "screen-2" },
-    ]);
-    try {
-      await setActiveStep(stagePage, 1);
-      await new Promise((r) => setTimeout(r, 2500));
-      await studentPage.getByLabel("פתרון לבדיקה (PDF)").setInputFiles(HW_PARTIAL_PDF);
-      await new Promise((r) => setTimeout(r, 1200));
-
-      const noaSections = [
-        {
-          id: "q1_a",
-          question: 1,
-          section: 1,
-          score: 75,
-          answered: true,
-          meets: "הסטודנטית ציינה נכון שגודל מרחב המדגם בהטלת שתי קוביות הוא 36 תוצאות.",
-          missing: "חסרה הגדרה מפורשת של מרחב המדגם כקבוצת זוגות סדורים ונימוק מתמטי לכפל האפשרויות.",
-          direction: "מומלץ להציג את צורת הרישום של הזוגות האפשריים ולהסביר כיצד מחושב גודל המרחב.",
-        },
-        {
-          id: "q1_b",
-          question: 1,
-          section: 2,
-          score: 90,
-          answered: true,
-          meets: "זיהוי נכון של מספר הזוגות שסכומם 7 וחישוב מדויק של ההסתברות.",
-          missing: "פירוט ששת הזוגות עצמם לא נכתב במפורש בפתרון.",
-          direction: "כדאי לרשום במפורש את כל הזוגות הסדורים המקיימים את התנאי.",
-        },
-        {
-          id: "q1_c",
-          question: 1,
-          section: 3,
-          score: 50,
-          answered: true,
-          meets: "זיהוי נכון של מספר הזוגות המתאימים תחת התנאי שההטלה הראשונה זוגית.",
-          missing: "החלוקה בוצעה בגודל מרחב המדגם המקורי במקום במרחב המדגם המצומצם.",
-          direction: "בדקי כמה תוצאות אפשריות קיימות במרחב המצומצם כאשר ידוע שהראשונה זוגית.",
-        },
-        {
-          id: "q2_a",
-          question: 2,
-          section: 1,
-          score: 60,
-          answered: true,
-          meets: "התחלה נכונה עם ההסתברות לכדור אדום ראשון וזיהוי מכפלת השלבים.",
-          missing: "בהוצאה השנייה נלקח מכנה של הוצאה עם החזרה במקום ללא החזרה.",
-          direction: "עדכני את מספר הכדורים הכולל בכד לאחר ההוצאה הראשונה.",
-        },
-        {
-          id: "q2_b",
-          question: 2,
-          section: 2,
-          score: 85,
-          answered: true,
-          meets: "פירוק נכון לשני מקרים זרים לפי צבע הכדור הראשון ושימוש בחוק ההסתברות השלמה.",
-          missing: "חוסר פירוט קצר בצמצום השבר הסופי.",
-          direction: "מומלץ להציג גם את השבר המצומצם או לבדוק התאמה לשיקולי סימטריה.",
-        },
-        {
-          id: "q3_a",
-          question: 3,
-          section: 1,
-          score: 80,
-          answered: true,
-          meets: "שימוש נכון בנוסחת ההסתברות השלמה והצבת שני המקרים (חולה ובריא).",
-          missing: "עיגול קל בשלב הביניים.",
-          direction: "כדאי לשמור על ארבע ספרות אחרי הנקודה עד לשלב הסופי.",
-        },
-        {
-          id: "q3_b",
-          question: 3,
-          section: 2,
-          score: 85,
-          answered: true,
-          meets: "שימוש נכון במשפט בייס והסבר מילולי בהיר על השפעת נדירות המחלה.",
-          missing: "השוואה מספרית בין מספר החיוביים הבריאים לחיוביים החולים הייתה מחזקת את הנימוק.",
-          direction: "אפשר להדגים על מדגם של 1,000 נבדקים כדי להמחיש את יחס החיוביים השגויים.",
-        },
-      ];
-
-      await db.from("homework_checks").upsert({
-        homework_id: state.homeworkId,
-        student_id: state.students[0].id,
-        check_number: 1,
-        overall: 76,
-        section_scores: noaSections.map(({ id, question, section, score }) => ({ id, question, section, score })),
-        question_scores: [
-          { id: "q1", question: 1, score: 72 },
-          { id: "q2", question: 2, score: 73 },
-          { id: "q3", question: 3, score: 83 },
-        ],
-        report: { sections: noaSections },
-      });
-
-      await setActiveStep(stagePage, 2);
-      await studentPage.reload({ waitUntil: "networkidle" });
-      await teacherPage.reload({ waitUntil: "networkidle" });
-      await new Promise((r) => setTimeout(r, 2400));
-
-      await studentPage.evaluate(() => window.scrollBy({ top: 380, behavior: "smooth" }));
-      await new Promise((r) => setTimeout(r, 2800));
-
-      await setActiveStep(stagePage, 3);
-      await studentPage.evaluate(() => window.scrollBy({ top: 750, behavior: "smooth" }));
-      await teacherPage.evaluate(() => window.scrollBy({ top: 320, behavior: "smooth" }));
-      await new Promise((r) => setTimeout(r, 2400));
-      const filterSelect = studentPage.getByRole("region", { name: "גרף הכיתה" }).getByLabel("לפי");
-      if (await filterSelect.isVisible()) {
-        await filterSelect.selectOption({ label: "שאלה 3" });
-      }
-      await new Promise((r) => setTimeout(r, 3400));
-    } finally {
-      await stop();
-    }
-  });
+  await recordKeyframedScene(browser, "09-homework", slide09Html, [
+    {
+      ratio: 0.0,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 1,
+          focus: "right",
+          screen1: s09_teacherBeforeNoa,
+          screen2: s09_studentPdfSelected,
+        }),
+    },
+    {
+      ratio: 0.28,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 2,
+          focus: "right",
+          screen1: s09_teacherUpdatedChart,
+          screen2: s09_studentReportTop,
+        }),
+    },
+    {
+      ratio: 0.68,
+      apply: (stage) =>
+        applyStageState(stage, {
+          step: 3,
+          focus: "both",
+          screen1: s09_teacherUpdatedChart,
+          screen2: s09_studentClassChart,
+        }),
+    },
+  ]);
 
   // ===========================================================================
   // SLIDE 10: Bold Closing Keynote Slide
@@ -1256,14 +1356,12 @@ async function main() {
       </div>
     `,
   });
-  await recordStageScene(browser, "10-outro", slide10Html, async (_stage, _ctx, dur) => {
-    await new Promise((r) => setTimeout(r, dur * 1000 * 0.85));
-  });
+  await recordKeyframedScene(browser, "10-outro", slide10Html, [{ ratio: 0, apply: async () => {} }]);
 
   await teacherCtx.close();
   await studentCtx.close();
   await browser.close();
-  console.log("All 10 presentation slides & live demos recorded successfully!");
+  console.log("All 10 presentation slides & flicker-free live states recorded successfully!");
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
