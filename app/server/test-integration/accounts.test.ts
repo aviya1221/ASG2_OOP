@@ -78,6 +78,26 @@ describe("accounts and timetable", () => {
     await admin.from("courses").update({ name: before!.name }).eq("id", COURSE_A);
   });
 
+  it("TC-003 the admin moves one lesson to another day and hours, in Israel time; not a photographed lesson", async () => {
+    const admin = await signedIn("A1");
+    const { data: courseId } = await admin.rpc("create_course", { p_number: freshNumber(), ...NEW_COURSE });
+    const { data: lessons } = await admin.from("lessons").select("id").eq("course_id", courseId).order("lecture_number").limit(2);
+    const [first, second] = lessons!.map((lesson) => lesson.id as string);
+    const move = (who: typeof admin, lesson: string, start: string, end: string) =>
+      who.rpc("move_lesson", { p_lesson: lesson, p_date: "2027-02-01", p_start: start, p_end: end });
+
+    assert.equal((await move(admin, first!, "14:00", "16:00")).error, null);
+    const { data: moved } = await admin.from("lessons").select("starts_at, ends_at").eq("id", first!).single();
+    assert.equal(new Date(moved!.starts_at).toISOString(), "2027-02-01T12:00:00.000Z");
+    assert.equal(new Date(moved!.ends_at).toISOString(), "2027-02-01T14:00:00.000Z");
+
+    assert.equal((await move(admin, first!, "16:00", "14:00")).error?.message, "bad_hours");
+    assert.equal((await move(await signedIn("T1"), first!, "10:00", "12:00")).error?.message, "not_admin");
+    const photographed = await secretClient().from("attendance_rounds").insert({ lesson_id: second, expires_at: new Date().toISOString(), face_count: 1 });
+    assert.equal(photographed.error, null);
+    assert.equal((await move(admin, second!, "10:00", "12:00")).error?.message, "lesson_has_attendance");
+  });
+
   it("TC-004 users see only their own lessons", async () => {
     for (const who of ["S51", "T2"] as const) {
       const client = await signedIn(who);

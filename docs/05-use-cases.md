@@ -244,6 +244,7 @@ flowchart LR
 - Alternative flows:
   - 1a. A detail is missing or the course number already exists: the system does not save and shows what to fix.
   - 1b. Someone who is not the admin tries to change the timetable: the system refuses.
+  - 2a. Later, the admin picks the course and moves one of its lessons to another date or other hours. The system saves the new time, unless the class of that lesson was already photographed for attendance.
 - Postconditions: The course and its lessons are in the timetable.
 - Covers: REQ-02, REQ-03
 

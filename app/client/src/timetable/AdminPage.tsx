@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } fr
 import { normalEmail } from "../accounts/identity.ts";
 import { supabase } from "../lib/supabase.ts";
 import { ICON } from "../ui/Icon.tsx";
+import { LessonEditor } from "./LessonEditor.tsx";
 import { csvToStudentLines, DAYS, DEFAULT_WEEKS, parseStudents, problemsIn, saveErrorMessage, type CourseForm, type Slot } from "./courseForm.ts";
 
 interface CourseRow {
@@ -115,6 +116,8 @@ export function AdminPage() {
             ))}
           </div>
         </section>
+
+        <LessonEditor courses={courses} />
 
         <form className="stack" onSubmit={submit} noValidate aria-label="קורס חדש">
           <h2>קורס חדש</h2>

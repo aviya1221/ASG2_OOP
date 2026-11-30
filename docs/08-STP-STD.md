@@ -199,9 +199,9 @@ Everything that can run without a real phone or a limited service is automated. 
 
 - Verifies: REQ-03, UC-07
 - Preconditions: Each role is signed in, in turn.
-- Steps: 1. As `T1`, add a course. 2. As `S1`, change a course. 3. As `A1`, change a course.
-- Input data: Course A.
-- Expected result: The first two are refused, and the third is saved.
+- Steps: 1. As `T1`, add a course. 2. As `S1`, change a course. 3. As `A1`, change a course. 4. As `A1`, move one lesson of a new course to 1.2.2027, 14:00 to 16:00; then with the end before the start; as `T1`; and a lesson whose class was photographed.
+- Input data: Course A, and a new course.
+- Expected result: The first two are refused, and the third is saved. The lesson moves to 12:00 to 14:00 UTC, and the last three moves are refused.
 - Automation: Integration
 
 ### TC-004: Users see only their own lessons
