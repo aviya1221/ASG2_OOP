@@ -44,7 +44,25 @@ export class AttendanceService {
   }
 
   /**
-   * When more students confirmed than there are faces, the teacher shares the class photo with a number
+   * More than 5% more faces than confirmations: the teacher's phone checked the photo again, more strictly,
+   * and found fewer faces. The count may only go down, and only before the photo is shared.
+   */
+  async recount(lessonId: string, teacherId: string, faceCount: number): Promise<Round> {
+    const { repository } = this.#parts;
+    await this.#lessonOfTeacher(lessonId, teacherId);
+    const round = await repository.findRound(lessonId);
+    if (!round) throw new HttpError(404, "no_round", "The class has not been photographed.");
+    if (this.#now() < round.expiresAt) throw new HttpError(409, "round_open", "The faces can be counted again only after the time to confirm.");
+    if (await repository.hasSharedPhotos(lessonId)) throw new HttpError(409, "already_shared", "The class photo of this lesson was already shared.");
+    if (!Number.isInteger(faceCount) || faceCount < 0 || faceCount > round.faceCount) {
+      throw new HttpError(400, "bad_count", "The new face count must be a whole number, no higher than the first count.");
+    }
+    await repository.updateFaceCount(lessonId, faceCount);
+    return { ...round, faceCount };
+  }
+
+  /**
+   * When the confirmations do not match the faces (AttendanceRules) than there are faces, the teacher shares the class photo with a number
    * on every face, and the students who confirmed are told to pick their number.
    */
   async sharePhotos(lessonId: string, teacherId: string, files: SharedPhotoFile[], numbers: PhotoNumber[]): Promise<{ expiresAt: Date }> {
@@ -57,7 +75,7 @@ export class AttendanceService {
     if (now < round.expiresAt) throw new HttpError(409, "round_open", "The photo can be shared only after the time to confirm.");
     if (await repository.hasSharedPhotos(lessonId)) throw new HttpError(409, "already_shared", "The class photo of this lesson was already shared.");
     if (!rules.needsNumbers(await repository.confirmationCount(lessonId), round.faceCount)) {
-      throw new HttpError(409, "no_need", "No more students confirmed than there are faces in the photo.");
+      throw new HttpError(409, "no_need", "The confirmations match the faces in the photo.");
     }
     checkSharedPhotos(files, numbers, round.faceCount);
 

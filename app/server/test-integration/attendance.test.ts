@@ -208,6 +208,23 @@ describe("the calls of attendance", () => {
     ]);
   });
 
+  it("TC-011 more than 5% more faces than confirmations: pending, then the phone's lower recount makes them present", async () => {
+    const lessonId = await newLesson();
+    await photograph(lessonId, 3);
+    await confirmAll(lessonId, "S1", "S2");
+    assert.equal((await call("T1", "/attendance/recount", { lessonId, faceCount: 2 })).json.error, "round_open");
+    await endConfirming(lessonId);
+    assert.deepEqual(await sheet(lessonId, "S1"), [{ attendance: "pending", decided_by: null }]);
+
+    assert.equal((await call("T1", "/attendance/recount", { lessonId, faceCount: 4 })).status, 400, "a higher count");
+    assert.equal((await call("T2", "/attendance/recount", { lessonId, faceCount: 2 })).status, 403, "another teacher");
+    assert.deepEqual(await call("T1", "/attendance/recount", { lessonId, faceCount: 2 }), { status: 200, json: { faceCount: 2 } });
+    assert.deepEqual(await sheet(lessonId, "S1", "S2"), [
+      { attendance: "present", decided_by: "confirmation" },
+      { attendance: "present", decided_by: "confirmation" },
+    ]);
+  });
+
   it("TC-011 the teacher shares the photo only after the 4 minutes, only when more confirmed than the faces, once, and with a number on every face", async () => {
     const lessonId = await newLesson();
     await photograph(lessonId, 1);
@@ -354,7 +371,7 @@ describe("the calls of attendance", () => {
     const row = await teacher.from("attendance_sheet").select("changed_by_teacher").eq("lesson_id", lessonId).eq("student_id", ID.S1).single();
     assert.equal(row.data?.changed_by_teacher, true);
 
-    await photograph(lessonId, 5);
+    await photograph(lessonId, 1);
     await confirmAll(lessonId, "S1");
     await endConfirming(lessonId);
     assert.deepEqual((await change(teacher, ID.S1, false)).data, [{ present: false }]);

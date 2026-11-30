@@ -70,7 +70,7 @@ classDiagram
 
 **Counting the faces, in the browser.** YuNet finds the faces at confidence 0.5, in a photo of up to 12 MP. Only the number of faces leaves the phone. The photo and its face boxes stay in the browser's storage (`ClassPhotoStore`), for at most 25 hours.
 
-**The check (REQ-13, REQ-14).** When the 4 minutes end, `AttendanceRules.needsNumbers` compares the confirmations with the faces. More confirmations than faces means someone confirmed without being in the hall.
+**The check (REQ-13, REQ-14).** When the 4 minutes end, `AttendanceRules.needsNumbers` compares the confirmations with the faces. More confirmations than faces, even by one, means someone confirmed without being in the hall. More than 5% more faces than confirmations means the count is in doubt: the teacher's phone finds the faces again, more strictly, and `AttendanceService.recount` saves a lower count; if they still do not match, the students pick their numbers too.
 
 **The numbers.** Every face gets a number, from left to right by the middle of its box, so "number 32" names one face. The teacher's phone draws a frame and the number on each face, and only that copy is shared.
 

@@ -107,7 +107,7 @@ Attendance in one lesson:
 
 1. The teacher opens the lesson from the weekly timetable, and in the attendance tab takes one photo of the class. The phone counts the faces and sends only the number.
 2. For the next 4 minutes, every student of the course sees the button "I was in the lesson" and taps it.
-3. When the 4 minutes end, if no more students confirmed than there are faces, every student who confirmed is present. Otherwise the teacher shares the photo with a number on every face, and each of those students picks their own number. A number that only one student picked counts at once, and when two students pick the same number, the teacher decides.
+3. When the 4 minutes end, if the confirmations match the faces (no more confirmations than faces, and at most 5% more faces than confirmations), every student who confirmed is present. With too many faces, the phone first counts them again more strictly, in case something else was counted as a face. If they still do not match, the teacher shares the photo with a number on every face, and each of those students picks their own number. A number that only one student picked counts at once, and when two students pick the same number, the teacher decides.
 4. The teacher sees the sheet fill in live, can change any student's attendance, and downloads it as an Excel file.
 
 <img src="docs/assets/attendance-same-number.png" width="560" alt="Two phone screens. Right: a student picks number 3 in the numbered class photo. Left: the teacher sees that 13 students confirmed but the photo has 12 faces, and that two students picked number 3, with buttons to approve or reject each pick.">

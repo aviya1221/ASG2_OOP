@@ -50,6 +50,11 @@ export class SupabaseAttendanceRepository implements AttendanceRepository {
     return data ? { lessonId, faceCount: data.face_count, expiresAt: new Date(data.expires_at) } : null;
   }
 
+  async updateFaceCount(lessonId: string, faceCount: number): Promise<void> {
+    const { error } = await this.#db.from("attendance_rounds").update({ face_count: faceCount }).eq("lesson_id", lessonId);
+    throwIf(error);
+  }
+
   async confirmationCount(lessonId: string): Promise<number> {
     const { count, error } = await this.#db.from("attendance_confirmations").select("student_id", { count: "exact", head: true }).eq("lesson_id", lessonId);
     throwIf(error);

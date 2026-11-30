@@ -143,13 +143,14 @@ flowchart LR
   3. The system notifies every student of the course, and the 4 minutes for confirming start.
   4. A student who is in the lesson presses "I was in the lesson" within the 4 minutes.
   5. The teacher's attendance sheet updates with each confirmation.
-  6. When the 4 minutes end, the system compares the confirmations with the faces. No more students confirmed than there are faces, so every student who confirmed is present.
+  6. When the 4 minutes end, the system compares the confirmations with the faces. No more students confirmed than there are faces, and the faces are at most 5% more, so every student who confirmed is present.
   7. The teacher downloads the sheet.
 - Alternative flows:
   - 1a. The teacher does not take a photo: no student can confirm, and the teacher marks attendance by hand (8a).
   - 2a. The teacher moves to another page in the middle: the processing goes on to its end, and a short message shows when it has ended.
   - 4a. A student does not confirm within the 4 minutes: the result is Not present.
   - 6a. More students confirmed than there are faces: the teacher shares the photo with a number on every face, only from the phone that took it. The students who confirmed are notified, and each picks their number within 24 hours.
+  - 6b. More than 5% more faces than confirmations: the teacher's phone finds the faces in the photo again, more strictly, and sends the lower count. If the counts now match, every student who confirmed is present; otherwise the flow continues as in 6a.
   - 6b. A number that only one student picked: that student is present.
   - 6c. Two students picked the same number, or a student says they are not in the photo: the case passes to the teacher, who approves or rejects it. Approving one pick of a number rejects the others, and a student with a rejected pick is flagged.
   - 6d. A student who confirmed does not pick a number within 24 hours: the result is Not present, and the server deletes the photo.

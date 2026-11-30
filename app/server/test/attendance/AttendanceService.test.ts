@@ -35,6 +35,9 @@ class FakeRepository implements AttendanceRepository {
   async findRound() {
     return this.round;
   }
+  async updateFaceCount(_lesson: string, faceCount: number) {
+    if (this.round) this.round = { ...this.round, faceCount };
+  }
   async confirmationCount() {
     return this.confirmed.length;
   }
@@ -171,6 +174,36 @@ describe("AttendanceService.sharePhotos", () => {
       await assert.rejects(service.sharePhotos("L1", "T1", files, numbers), { status: 400, code });
     }
     assert.equal(repository.shared, null);
+  });
+});
+
+describe("AttendanceService with more faces than confirmations", () => {
+  beforeEach(() => {
+    // Three confirmations and ten faces, after the time to confirm.
+    repository.round = { lessonId: "L1", faceCount: 10, expiresAt: new Date(NOW.getTime() - 1) };
+  });
+
+  it("TC-011 lowers the face count after the phone checked the photo again", async () => {
+    const round = await service.recount("L1", "T1", 3);
+    assert.equal(round.faceCount, 3);
+    assert.equal(repository.round?.faceCount, 3);
+  });
+
+  it("TC-011 refuses a higher count, a recount within the 4 minutes, another teacher, and after sharing", async () => {
+    await assert.rejects(service.recount("L1", "T1", 11), { status: 400, code: "bad_count" });
+    await assert.rejects(service.recount("L1", "T1", 2.5), { status: 400, code: "bad_count" });
+    await assert.rejects(service.recount("L1", "T2", 3), { status: 403, code: "not_the_teacher" });
+    repository.round = { lessonId: "L1", faceCount: 10, expiresAt: new Date(NOW.getTime() + 1) };
+    await assert.rejects(service.recount("L1", "T1", 3), { status: 409, code: "round_open" });
+    repository.round = { lessonId: "L1", faceCount: 10, expiresAt: new Date(NOW.getTime() - 1) };
+    repository.shared = { files: [], numbers: [], expiresAt: NOW };
+    await assert.rejects(service.recount("L1", "T1", 3), { status: 409, code: "already_shared" });
+  });
+
+  it("TC-011 shares the photo when the faces stay more than 5% above the confirmations", async () => {
+    const numbers = Array.from({ length: 10 }, (_, i) => ({ number: i + 1, photoNo: 0, faceNo: i, box: [i * 50, 0, 40, 40] }));
+    await service.sharePhotos("L1", "T1", [{ photoNo: 0, jpeg: new Uint8Array([0xff, 0xd8]) }], numbers);
+    assert.equal(repository.shared?.numbers.length, 10);
   });
 });
 

@@ -72,6 +72,7 @@ export class AttendanceRoutes {
     const router = Router();
     const signedIn = requireUser(this.#verifier);
     router.post("/attendance/class", signedIn, this.startRound);
+    router.post("/attendance/recount", signedIn, this.recount);
     router.post("/attendance/photos", signedIn, receivePhotos, this.sharePhotos);
     router.post("/notifications/subscribe", signedIn, this.subscribe);
     return router;
@@ -83,6 +84,14 @@ export class AttendanceRoutes {
     const body = req.body ?? {};
     const round = await this.#service.startRound(lessonIdOf(body), signedInUser(res).personId, faceCountOf(body));
     res.status(201).json({ expiresAt: round.expiresAt.toISOString() });
+  };
+
+  /** A lower face count, after the teacher's phone checked the class photo again. */
+  recount = async (req: Request, res: Response): Promise<void> => {
+    requireRole(res, "teacher");
+    const body = req.body ?? {};
+    const round = await this.#service.recount(lessonIdOf(body), signedInUser(res).personId, faceCountOf(body));
+    res.json({ faceCount: round.faceCount });
   };
 
   sharePhotos = async (req: Request, res: Response): Promise<void> => {

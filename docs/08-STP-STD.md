@@ -85,7 +85,7 @@ has a unit-test table per EDD class (A.3). Test case IDs: TC-001, TC-002, ...
 | EDD-Attendance | `AttendanceSheet` | `load`, `download` | The columns, a word for every result, and every cell as text | TC-021, TC-028 |
 | EDD-Attendance | `AttendanceRoutes` | `startRound`, `sharePhotos`, `subscribe` | A wrong role, a wrong face count, a file that is not a JPEG and a share with no need get the right error | TC-012, TC-015 |
 | EDD-Attendance | `AttendanceService` | `startRound`, `sharePhotos`, `removeExpiredPhotos` | Only the face count is saved, the rules of sharing, and deleting expired photos | TC-011, TC-014, TC-015, TC-023 |
-| EDD-Attendance | `AttendanceRules` | `needsNumbers` | More confirmations than faces, and only then | TC-010 |
+| EDD-Attendance | `AttendanceRules` | `needsNumbers` | More confirmations than faces, or more than 5% more faces, and only then | TC-010 |
 | EDD-Attendance | `AttendanceRepository` | `saveRound`, `confirmationCount`, `saveSharedPhotos` | The 4 minutes, the count of confirmations, and the shared photo with its numbers | TC-011, TC-100 |
 | EDD-Attendance | `NotificationService` | `subscribe`, `notifyCourse`, `notifyPhotoShared` | Only the course, only the students who confirmed, and an expired subscription is removed | TC-016 |
 | EDD-Forum | `ForumApi` | `post`, `remove`, `setTopic`, `watch` | Calls the right function, and reloads after a lost connection | TC-042, TC-044, TC-049 |
@@ -251,13 +251,13 @@ Everything that can run without a real phone or a limited service is automated. 
 
 ### Attendance
 
-### TC-010: More confirmations than faces, and only then, asks for numbers
+### TC-010: More confirmations than faces, or more than 5% more faces, and only then, asks for numbers
 
 - Verifies: REQ-13, REQ-14, UC-01
 - Preconditions: None.
 - Steps: 1. Compare the confirmations with the faces. 2. Read the sentence that the teacher gets.
-- Input data: 40, 41 and 42 confirmations against 41 faces, and 0 and 1 confirmations against 0 faces.
-- Expected result: Numbers are needed only for 42 against 41 and for 1 against 0. The sentence says that every student who confirmed is present, or asks them to pick their number.
+- Input data: 40, 41 and 42 confirmations against 41 faces, 0 and 1 confirmations against 0 faces, 40 confirmations against 42 and 43 faces, 10 against 11, and 0 against 5.
+- Expected result: Numbers are needed only for 42 against 41, 1 against 0, 40 against 43 and 10 against 11. The sentence says that every student who confirmed is present, or asks them to pick their number.
 - Automation: Unit
 
 ### TC-011: Share the photo only after the 4 minutes, only when needed, once, and with a number on every face

@@ -9,6 +9,8 @@ const OPENCV_SCRIPT = "/vendor/opencv.js";
 export interface FoundFace {
   /** x, y, width and height, in pixels of the photo. */
   box: [number, number, number, number];
+  /** How sure the model is that this is a face, from 0 to 1. */
+  score?: number;
 }
 
 /** Finds the faces in a class photo. It only counts and places faces; it never tells whose face it is. */
@@ -88,8 +90,8 @@ class OpenCvFaceEngine implements FaceEngine {
     const faces: FoundFace[] = [];
     const data = out.data32F as Float32Array;
     for (let i = 0; i < out.rows; i++) {
-      const row = data.subarray(i * 15, i * 15 + 4);
-      faces.push({ box: [row[0]!, row[1]!, row[2]!, row[3]!] });
+      const row = data.subarray(i * 15, i * 15 + 15);
+      faces.push({ box: [row[0]!, row[1]!, row[2]!, row[3]!], score: row[14]! });
     }
     out.delete();
     return faces;

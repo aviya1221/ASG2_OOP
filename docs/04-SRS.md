@@ -161,7 +161,7 @@ The product runs in a web browser on a phone or a computer. The teacher's phone 
 | REQ-11 | The system shall notify every student of the course when the teacher takes the class photo. | Must | D-1 |
 | REQ-12 | The system shall let each student of the course confirm "I was in the lesson" once, only within the 4 minutes after the class photo. | Must | D-1 |
 | REQ-13 | The system shall give each student one attendance result, by the rules in the table below. | Must | D-1 |
-| REQ-14 | The system shall let the teacher share the class photo with a number on every face, only when more students confirmed than there are faces in it. | Must | D-1 |
+| REQ-14 | The system shall let the teacher share the class photo with a number on every face, only when the confirmations do not match the faces in it: more confirmations than faces, even by one, or more than 5% more faces than confirmations after the teacher's phone counted the faces again. | Must | D-1 |
 | REQ-15 | The system shall show the shared class photo only to the teacher and to the students who confirmed, for 24 hours from the sharing. | Must | D-1 |
 | REQ-16 | The system shall let each student who confirmed pick the number on their face in the shared photo, or state that they are not in it. | Must | D-1 |
 | REQ-17 | The system shall pass to the teacher, for approval or rejection, every pick of a number that another student also picked, and every statement that a student is not in the photo. | Must | D-1 |
@@ -177,7 +177,7 @@ Rules for REQ-13, checked in this order. A student who has a rejected pick in th
 | 2 | The teacher has not taken the class photo | No photo |
 | 3 | The 4 minutes are still running | Confirmed, or not confirmed yet |
 | 4 | The student did not confirm within the 4 minutes | Not present |
-| 5 | No more students confirmed than there are faces in the photo | Present |
+| 5 | No more students confirmed than there are faces in the photo, and the faces are at most 5% more than the confirmations | Present |
 | 6 | The teacher approved the student's pick, or no other student picked the same number | Present |
 | 7 | The teacher rejected the student's pick, or approved another student's pick of the same number | Not present |
 | 8 | The student's pick waits for the teacher, or the shared photo is up and the student has not picked yet | Waiting |

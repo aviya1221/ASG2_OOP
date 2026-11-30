@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { sheetCells, type SheetRow } from "../src/attendance/AttendanceSheet.ts";
-import { claimText, claimTitle, countText, progressText } from "../src/attendance/attendanceText.ts";
+import { claimText, claimTitle, countText, needsNumbers, progressText } from "../src/attendance/attendanceText.ts";
 import { numberFaces } from "../src/attendance/numberedPhoto.ts";
 
 vi.mock("write-excel-file/browser", () => ({ default: vi.fn() }));
@@ -61,9 +61,23 @@ describe("numberFaces", () => {
   });
 });
 
+describe("needsNumbers", () => {
+  it("TC-010 asks for numbers from one confirmation too many, or more than 5% too many faces", () => {
+    expect(needsNumbers(41, 41)).toBe(false);
+    expect(needsNumbers(42, 41)).toBe(true);
+    expect(needsNumbers(40, 42)).toBe(false);
+    expect(needsNumbers(40, 43)).toBe(true);
+    expect(needsNumbers(0, 5)).toBe(false);
+  });
+
+  it("tells the teacher when the photo has too many faces", () => {
+    expect(countText(38, 41)).toBe("38 סטודנטים אישרו, אבל בתמונה נמצאו 41 פרצופים, יותר מ־5% מעל מספר המאשרים. כל מי שאישר צריך לבחור את המספר שלו בתמונת הכיתה.");
+  });
+});
+
 describe("countText", () => {
   it("TC-010 says that every student who confirmed is present when no more confirmed than the faces", () => {
-    expect(countText(38, 41)).toBe("38 סטודנטים אישרו, ובתמונה נמצאו 41 פרצופים. כל מי שאישר מסומן נוכח.");
+    expect(countText(40, 42)).toBe("40 סטודנטים אישרו, ובתמונה נמצאו 42 פרצופים. כל מי שאישר מסומן נוכח.");
     expect(countText(1, 1)).toBe("סטודנט אחד אישר, ובתמונה נמצא פרצוף אחד. כל מי שאישר מסומן נוכח.");
   });
 

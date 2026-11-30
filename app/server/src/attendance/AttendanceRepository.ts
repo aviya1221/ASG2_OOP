@@ -5,6 +5,8 @@ export interface AttendanceRepository {
   findLesson(lessonId: string): Promise<LessonInfo | null>;
   saveRound(lessonId: string, faceCount: number): Promise<Round>;
   findRound(lessonId: string): Promise<Round | null>;
+  /** A lower face count, after the teacher's phone checked the photo again. */
+  updateFaceCount(lessonId: string, faceCount: number): Promise<void>;
   /** How many students confirmed they were in the lesson. */
   confirmationCount(lessonId: string): Promise<number>;
   /** The students who confirmed they were in the lesson. */

@@ -79,7 +79,7 @@ test("TC-017 a student confirms within the 4 minutes, and is present when no mor
   await expect(page.getByText("המרצה עוד לא צילם את הכיתה.", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "הייתי בשיעור" })).toHaveCount(0);
 
-  await photograph(lessonId, 3);
+  await photograph(lessonId, 1);
   await page.reload();
   await expect(page.getByText(/נשארו [34]:\d\d דקות לאישור/)).toBeVisible();
   await page.getByRole("button", { name: "הייתי בשיעור" }).click();

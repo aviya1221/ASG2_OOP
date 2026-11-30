@@ -5,7 +5,7 @@ Agreed on 2026-11-12, after a test on a real class photo. It replaces the earlie
 
 ## 1. The idea
 
-Each student confirms by themselves that they are in the lesson. One photo of the class checks that the number of confirmations makes sense. Only when there are more confirmations than faces in the photo does each student who confirmed point to their own face.
+Each student confirms by themselves that they are in the lesson. One photo of the class checks that the number of confirmations makes sense. Only when the confirmations do not match the faces in the photo does each student who confirmed point to their own face.
 
 ## 2. Why we dropped face recognition
 
@@ -25,8 +25,9 @@ So we keep only the finding of faces, and use it to count them.
 1. **One photo.** The teacher takes one photo of the class during the lesson. The teacher's phone counts the faces and sends the server only the number. The photo stays on the teacher's phone. Without face recognition we cannot tell that one person appears in two photos, so a second photo would count people twice.
 2. **Four minutes to confirm.** From the moment of the photo, and for 4 minutes, every student of the course gets a notification and sees an "I was in the lesson" button. One tap sends the confirmation. After 4 minutes the button disappears.
 3. **The check.** When the 4 minutes end, the system compares the number of confirmations with the number of faces:
-   - Equal, or fewer confirmations: every student who confirmed is present.
-   - More confirmations than faces: someone confirmed without being in the hall, so every student who confirmed must point to their own face. See step 4.
+   - Equal, or up to 5% more faces than confirmations: every student who confirmed is present.
+   - More confirmations than faces, even by one: someone confirmed without being in the hall, so every student who confirmed must point to their own face. See step 4.
+   - More than 5% more faces than confirmations: the teacher's phone first finds the faces in the photo again, more strictly (a low score, or a face far smaller than the others, is dropped), in case something that is not a face was counted. A lower count is sent to the server. If the counts still do not match, every student who confirmed points to their own face. See step 4.
 4. **Picking a number:**
    1. The teacher shares the photo with a number on every face.
    2. Every student who confirmed gets a notification and picks their number.

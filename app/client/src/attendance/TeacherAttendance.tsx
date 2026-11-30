@@ -5,8 +5,8 @@ import { supabase } from "../lib/supabase.ts";
 import { useEndedCount, useTask, useTasks } from "../tasks/BackgroundTasks.tsx";
 import { ICON, IconButton } from "../ui/Icon.tsx";
 import { downloadSheet, loadSheet, RESULT_LABELS, type SheetRow } from "./AttendanceSheet.ts";
-import { countText, progressText } from "./attendanceText.ts";
-import { canvasToJpeg, ClassPhotoStore, type StoredRound } from "./ClassPhotoStore.ts";
+import { countText, needsNumbers, progressText, tooManyFaces } from "./attendanceText.ts";
+import { canvasToJpeg, ClassPhotoStore, type StoredPhoto, type StoredRound } from "./ClassPhotoStore.ts";
 import { faceEngine, photoToCanvas } from "./FaceEngine.ts";
 import { timeLeft, useClock, useLive, useRound, type Round } from "./live.ts";
 import { drawNumbers, numberFaces } from "./numberedPhoto.ts";
@@ -49,7 +49,7 @@ export function TeacherAttendance({ lessonId }: { lessonId: string }) {
           <p>{progressText(round.confirmations, round.faceCount)}</p>
         </div>
       )}
-      {round && !open && <AfterConfirming lessonId={lessonId} round={round} />}
+      {round && !open && <AfterConfirming lessonId={lessonId} round={round} onRecounted={reloadRound} />}
       <PicksToDecide lessonId={lessonId} rows={rows} onDecided={loadRows} />
       <AttendanceTable lessonId={lessonId} rows={rows} onChanged={loadRows} />
     </section>
@@ -176,20 +176,66 @@ function PhotoTaker({ lessonId }: { lessonId: string }) {
 
 // ------------------------------------------------------------------ after the 4 minutes
 
-function AfterConfirming({ lessonId, round }: { lessonId: string; round: Round }) {
-  const needsNumbers = round.confirmations > round.faceCount;
+function AfterConfirming({ lessonId, round, onRecounted }: { lessonId: string; round: Round; onRecounted: () => void }) {
+  const needs = needsNumbers(round.confirmations, round.faceCount);
+  const extraFaces = round.confirmations <= round.faceCount && tooManyFaces(round.confirmations, round.faceCount);
+  const [checked, setChecked] = useState(false);
   // With no need to share, the photo leaves this phone at once.
   useEffect(() => {
-    if (!needsNumbers) void ClassPhotoStore.remove(lessonId).catch(() => undefined);
-  }, [lessonId, needsNumbers]);
+    if (!needs) void ClassPhotoStore.remove(lessonId).catch(() => undefined);
+  }, [lessonId, needs]);
+  // Too many faces: first check the photo again, in case something that is not a face was counted.
+  useEffect(() => {
+    if (!extraFaces || checked) return;
+    void recount(lessonId)
+      .then((lowered) => {
+        if (lowered) onRecounted();
+      })
+      .finally(() => setChecked(true));
+  }, [lessonId, extraFaces, checked, onRecounted]);
 
   return (
     <div className="stack">
       <h2>הזמן לאישור נוכחות הסתיים</h2>
       <p>{countText(round.confirmations, round.faceCount)}</p>
-      {needsNumbers && <ClassPhotoShare lessonId={lessonId} />}
+      {extraFaces && !checked && <p role="status">בודקים שוב את הפרצופים בתמונה...</p>}
+      {needs && (!extraFaces || checked) && <ClassPhotoShare lessonId={lessonId} />}
     </div>
   );
+}
+
+/** Below this score, or under 40% of the usual face width, a found face is likely something else. */
+const STRICT_SCORE = 0.75;
+const SMALL_FACE = 0.4;
+
+/** The faces of the stored photo, found again more strictly. */
+async function strictFaces(photo: StoredPhoto): Promise<number[][]> {
+  const engine = faceEngine();
+  await engine.load();
+  const found = await engine.findFaces(await photoToCanvas(photo.jpeg));
+  const widths = found.map((face) => face.box[2]).sort((a, b) => a - b);
+  const usual = widths[Math.floor(widths.length / 2)] ?? 0;
+  return found.filter((face) => (face.score ?? 1) >= STRICT_SCORE && face.box[2] >= usual * SMALL_FACE).map((face) => face.box.map(Math.round));
+}
+
+/**
+ * Checks the class photo again. When fewer faces are found, the lower count is sent and the photo keeps
+ * only those faces, so the numbers drawn later fit it. Answers whether the count went down.
+ */
+async function recount(lessonId: string): Promise<boolean> {
+  try {
+    const stored = await ClassPhotoStore.load(lessonId);
+    const photo = stored?.photos[0];
+    if (!photo) return false;
+    const boxes = await strictFaces(photo);
+    if (boxes.length >= photo.boxes.length) return false;
+    await callServer("/attendance/recount", { lessonId, faceCount: boxes.length });
+    await ClassPhotoStore.save(lessonId, [{ ...photo, boxes }]);
+    return true;
+  } catch {
+    // The first count stands, and the students pick their numbers.
+    return false;
+  }
 }
 
 const SHARE_ERRORS: Record<string, string> = {
@@ -200,7 +246,7 @@ const SHARE_ERRORS: Record<string, string> = {
 };
 
 /**
- * More students confirmed than there are faces, so the teacher shares the photo with a number on every face.
+ * The confirmations do not match the faces, so the teacher shares the photo with a number on every face.
  * The photo waits only on the phone that took it.
  */
 function ClassPhotoShare({ lessonId }: { lessonId: string }) {

@@ -15,9 +15,24 @@ export function progressText(confirmations: number, faceCount: number): string {
   return `${who}. בתמונה ${faces(faceCount)}.`;
 }
 
+/** Faces may exceed the confirmations by this share (the same rule as the server's AttendanceRules). */
+export const EXTRA_FACES_PERCENT = 5;
+
+export function tooManyFaces(confirmations: number, faceCount: number): boolean {
+  return confirmations > 0 && faceCount * 100 > confirmations * (100 + EXTRA_FACES_PERCENT);
+}
+
+/** More confirmations than faces, even by one, or more than 5% more faces: everyone who confirmed picks a number. */
+export function needsNumbers(confirmations: number, faceCount: number): boolean {
+  return confirmations > faceCount || tooManyFaces(confirmations, faceCount);
+}
+
 /** What the teacher reads when the time to confirm ends: the confirmations against the faces in the photo. */
 export function countText(confirmations: number, faceCount: number): string {
   if (confirmations === 0) return `אף סטודנט לא אישר. בתמונה ${faces(faceCount)}.`;
+  if (tooManyFaces(confirmations, faceCount)) {
+    return `${students(confirmations)}, אבל בתמונה ${faces(faceCount)}, יותר מ־${EXTRA_FACES_PERCENT}% מעל מספר המאשרים. כל מי שאישר צריך לבחור את המספר שלו בתמונת הכיתה.`;
+  }
   if (confirmations <= faceCount) return `${students(confirmations)}, ובתמונה ${faces(faceCount)}. כל מי שאישר מסומן נוכח.`;
   const only = faceCount === 0 ? "לא נמצא אף פרצוף" : faceCount === 1 ? "נמצא רק פרצוף אחד" : `נמצאו רק ${faceCount} פרצופים`;
   return `${students(confirmations)}, אבל בתמונה ${only}. כל מי שאישר צריך לבחור את המספר שלו בתמונת הכיתה.`;
