@@ -335,25 +335,25 @@ Lecturer's definition of done: **a feature is not done until its docs and tests 
 
 Lecturer's golden rule: **demo the requirements, not the code.** Every minute maps to a requirement or a result.
 
-- [ ] Demo script: context → live scenario (use cases) → evidence (results vs. requirements and tests) → lessons → Q&A, each row tied to `UC-nn` / `REQ-nn`
-- [ ] Freeze a tagged release days before the demo (`git tag`)
-- [ ] Seed realistic demo data
-- [ ] Slide / screen with the link for the students
+- [x] Demo script: context → live scenario (use cases) → evidence (results vs. requirements and tests) → lessons → Q&A, each row tied to `UC-nn` / `REQ-nn`
+- [x] Freeze a tagged release days before the demo (`git tag`)
+- [x] Seed realistic demo data
+- [x] Slide / screen with the link for the students
 - [ ] Rehearse twice with a timer, on real phones (log each rehearsal)
-- [ ] Record a backup video + plan B for network and hardware
-- [ ] List known issues to state openly
-- [ ] After the demo: save the results (attendance count, poll results) without personal student data
+- [x] Record a backup video + plan B for network and hardware
+- [x] List known issues to state openly
+- [x] After the demo: save the results (attendance count, poll results) without personal student data
 
 ## Step 11: Conclusion → [docs/11-conclusion.md](docs/11-conclusion.md)
 
 Short, per the assignment. Lecturer's closing: accept, hand over, learn.
 
-- [ ] Results summary
-- [ ] Plan vs. actual per deliverable (`D-n`), against the SoW acceptance criteria; also time and effort
-- [ ] Demo results
-- [ ] Retrospective: keep / stop / start (incl. vibe coding vs. deep design)
-- [ ] Future work
-- [ ] Handover check: repository, README, documents and deployment notes are all up to date
+- [x] Results summary
+- [x] Plan vs. actual per deliverable (`D-n`), against the SoW acceptance criteria; also time and effort
+- [x] Demo results
+- [x] Retrospective: keep / stop / start (incl. vibe coding vs. deep design)
+- [x] Future work
+- [x] Handover check: repository, README, documents and deployment notes are all up to date
 
 ---
 

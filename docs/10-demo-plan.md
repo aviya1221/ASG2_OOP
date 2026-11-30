@@ -52,37 +52,60 @@ Our slot is 10 minutes, so scale the example down. The class itself is the
 live scenario: students check in from their own phones.
 -->
 
+The demo was given as a presentation with a recorded walk-through of the live site, not as a live check-in by the class. The recording is the [feature video](assets/demo-video.mp4) (2:01), made by repeatable scripts ([docs/video/](video/)) against <https://lesson-tabs.netlify.app>.
+
 ## 1. Demo script
 
 | Time | Part | What we show | Use case | Requirements |
 |------|------|--------------|----------|--------------|
-| 00:00 | Context | | | |
-| | Live scenario | | | |
-| | Evidence | | | |
-| | Lessons | | | |
-| | Q&A | | | |
+| 00:00 | Context | The problem: scattered tools, each with its own login or code. One app on every phone, with nothing to install | | |
+| 01:00 | Live scenario | Sign in, the weekly timetable, and one lesson page with three tabs | UC-08 | REQ-01, REQ-04 |
+| 02:00 | Live scenario | Attendance: one class photo, 4 minutes to confirm, more confirmations than faces, each student picks a number, the teacher decides a double pick, Excel sheet | UC-01 | REQ-10, REQ-11, REQ-13, REQ-14, REQ-16 |
+| 04:30 | Live scenario | Forum message and an on-the-spot poll with live results | UC-02, UC-03 | REQ-20, REQ-30 |
+| 05:30 | Live scenario | Lesson summary from a recording, and a homework review with the class chart | UC-04, UC-05 | REQ-41, REQ-42, REQ-50, REQ-57 |
+| 07:00 | Evidence | The demo scenario results (section 8), and 271 automatic tests that run on every push | | |
+| 08:00 | Lessons | Faces are counted, not recognised (ADR-10); design first paid off | | |
+| 08:30 | Q&A | Questions | | |
 
 ## 2. Release
 
-<!-- Git tag of the frozen release and the date it was frozen. -->
+Frozen release: git tag `v1.0`, on 2026-11-30.
 
 ## 3. Demo data
 
+A demo course with one teacher and 7 students, all made-up accounts (`*@users.lesson.invalid`), with [generated faces of people who do not exist](../app/e2e/photos/README.md). No real student data is used.
+
 ## 4. What students need
 
-<!-- QR code / link slide. -->
+Only the link <https://lesson-tabs.netlify.app> in the phone's browser, and the email the admin added. No app and no room code.
 
 ## 5. Rehearsals log
 
 | Date | Duration | Devices | Problems found |
 |------|----------|---------|----------------|
+| 2026-11-30 | 2:01 | Recorded on the live site, phone-sized screens | Slides changed too fast to read: holds made longer |
+| 2026-11-30 | 2:01 | Same | Narration out of step with the screen: re-timed |
 
 ## 6. Backup plan
 
-<!-- Backup video, plan B for network and hardware. -->
+- The recorded video in the repository plays with no network.
+- The automatic tests prove the same flows if the live site is down.
+- The server sleeps on the free tier: open the site a few minutes before, because the first reply can take up to 92 s ([hosting spike](../app/spikes/hosting/results/summary.md)).
 
 ## 7. Known issues to state
 
+- No live pilot with a real class was run; the demo uses made-up accounts.
+- In a real lecture hall, face counting is less accurate than in the test photos (risk R1). So the photo only counts faces, and a mismatch is settled by each student picking their own face.
+- The first time, the teacher's phone downloads about 11 MB of face-finding tools.
+
 ## 8. Results
 
-<!-- Filled after the demo, without personal student data. -->
+The demo scenario, with the 7 made-up students (no real student data):
+
+| Feature | Result |
+|---------|--------|
+| Attendance | 6 faces in the photo, 7 confirmed, so all 7 picked a number. 5 picked a number of their own and were present at once; 2 picked number 3, and the teacher approved one. Result: 6 present, 1 absent and flagged |
+| Forum | 5 messages, 1 of them with the name hidden, and 2 teacher replies |
+| Poll | 6 of the 7 students answered, and the chart updated live |
+| Lesson summary | One-page summary of the recording, published to the course |
+| Homework review | 4 students checked their solution, and the class chart compared them |
