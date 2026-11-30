@@ -1,13 +1,11 @@
 /**
- * Records the 10 scenes of the feature video against the live deployed site (https://lesson-tabs.netlify.app)
- * using the seeded demo course, the 28-face simulated lecture hall photo, the 10-minute probability tutorial
- * video, and the probability homework PDFs.
+ * Records the 10-scene feature presentation of Lesson Tabs (1920x1080, 1:41 total).
  *
- * All presentation chrome, titles, badges, and slide text are in clean, formal, modern English (LTR),
- * while the live mobile app inside the phone frames remains in its native Hebrew UI.
- *
- * Each scene is recorded as a 1920x1080 video of exact duration matching `source/audio/manifest.json`
- * by capturing frames at 12 fps and encoding with ffmpeg.
+ * Designed as a true, high-impact keynote presentation deck:
+ * - Large, bold, ultra-legible English typography (52px–76px titles, 28px–34px body/steps)
+ * - Clean light & modern slate slides with smooth animated transitions between an introductory
+ *   feature slide card and a large, zoomed-in (1.35x) live view of the deployed application
+ * - Step-by-step live highlight cards on the left while the zoomed live phone(s) execute on the right
  *
  * Usage:
  *   node --env-file=../../app/.env.render record.mjs
@@ -26,7 +24,7 @@ const MANIFEST_PATH = join(__dirname, "source", "audio", "manifest.json");
 const CLIPS_DIR = join(__dirname, "source", "clips");
 const FRAMES_DIR = join(__dirname, "source", "frames");
 const SITE_URL = process.env.WEB_ORIGIN || "https://lesson-tabs.netlify.app";
-const FPS = 12;
+const FPS = 15;
 
 mkdirSync(CLIPS_DIR, { recursive: true });
 mkdirSync(FRAMES_DIR, { recursive: true });
@@ -62,9 +60,8 @@ const SUMMARY_MARKDOWN = `# מרחב מדגם, מאורעות והסתברות �
 
 ## שאלות מהשיעור
 
-- **מתי מחלקים בגודל מרחב המדגם המקורי ומתי במרחב המצומצם?** כאשר נתון שהמאורע המתנה התרחש, המכנה הוא ההסתברות (או מספר האפשרויות) של התנאי בלבד ולא של כל המרחב \`Ω\`.
-- **האם הסדר חשוב כשמוציאים שני כדורים בבת אחת?** מבחינה הסתברותית הוצאה בבת אחת שקולה להוצאה בזה אחר זה ללא החזרה, בתנאי ששומרים על עקביות בהגדרת מרחב המדגם.
-- **איך מזהים אי־תלות בין מאורעות?** שני מאורעות הם בלתי־תלויים אם ורק אם \`P(A ∩ B) = P(A) · P(B)\`, או באופן שקול \`P(A | B) = P(A)\`.`;
+- **מתי מחלקים בגודל מרחב המדגם המקורי ומתי במרחב המצומצם?** כאשר נתון שהמאורע המתנה התרחש, המכנה הוא ההסתברות של התנאי בלבד ולא של כל המרחב \`Ω\`.
+- **איך מזהים אי־תלות בין מאורעות?** שני מאורעות הם בלתי־תלויים אם ורק אם \`P(A ∩ B) = P(A) · P(B)\`.`;
 
 function launchBrowser() {
   const candidates = [
@@ -79,10 +76,6 @@ function launchBrowser() {
   });
 }
 
-/**
- * Helper that records a stage page (1920x1080) over `durationSec` seconds while an async choreography
- * function runs concurrently, then encodes the frames into an H.264 MP4 clip of exact duration.
- */
 async function recordStageScene(browser, sceneId, stageHtml, choreographyFn) {
   const scene = sceneMap.get(sceneId);
   if (!scene) throw new Error(`Missing scene ${sceneId} in manifest`);
@@ -148,7 +141,7 @@ async function recordStageScene(browser, sceneId, stageHtml, choreographyFn) {
       "-preset",
       "fast",
       "-crf",
-      "19",
+      "18",
       "-pix_fmt",
       "yuv420p",
       "-r",
@@ -161,280 +154,337 @@ async function recordStageScene(browser, sceneId, stageHtml, choreographyFn) {
   console.log(`Recorded ${sceneId}.mp4 (${durationSec}s)`);
 }
 
-function stageTemplate({
-  stepTag,
+/**
+ * Keynote-style presentation template:
+ * - Left column (660px): Big chapter pill, huge 54px title, 28px lead text, and large step cards
+ *   that light up (`active`) as the live action progresses.
+ * - Right column (1100px): Large, zoomed-in live device window(s) or full-bleed visual cards.
+ * - Supports a full-screen animated Chapter Intro Overlay (`#chapter-splash`) that smoothly
+ *   transitions out after ~1.8s to reveal the live app demo!
+ */
+function deckSlideHtml({
+  slideNo,
+  totalSlides = 10,
+  pill,
+  accent = "#2563eb",
   title,
   subtitle,
-  metaRight = "Lesson Tabs · Product Overview",
-  phones = 1,
-  leftLabel = "",
-  leftRole = "",
-  rightLabel = "",
-  rightRole = "",
-  customBody = "",
+  steps = [],
+  splashTitle = "",
+  splashSub = "",
+  rightHtml = "",
+  fullHtml = "",
 }) {
+  const stepsHtml = steps
+    .map(
+      (s, i) => `
+      <div class="step-card ${i === 0 ? "active" : ""}" id="step-${i + 1}">
+        <div class="step-num">${i + 1}</div>
+        <div class="step-text">
+          <div class="step-title">${s.title}</div>
+          ${s.desc ? `<div class="step-desc">${s.desc}</div>` : ""}
+        </div>
+      </div>`,
+    )
+    .join("");
+
   return `<!doctype html>
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --accent: ${accent};
+  }
   body {
     width: 1920px; height: 1080px; overflow: hidden;
-    font-family: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
-    background:
-      radial-gradient(1200px 600px at 15% -10%, rgba(56, 189, 248, 0.08), transparent 65%),
-      radial-gradient(1000px 500px at 85% 110%, rgba(99, 102, 241, 0.08), transparent 60%),
-      linear-gradient(180deg, #090d16 0%, #0b111e 50%, #070a12 100%);
-    color: #f8fafc;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 38px 80px 92px 80px;
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 55%, #e0e7ff 100%);
+    color: #0f172a;
+    position: relative;
     -webkit-font-smoothing: antialiased;
   }
-  .top-header {
-    display: flex; align-items: flex-end; justify-content: space-between;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-    padding-bottom: 20px;
+  /* Subtle decorative background shapes */
+  .bg-orb-1 {
+    position: absolute; top: -180px; right: -120px; width: 650px; height: 650px;
+    border-radius: 50%; background: radial-gradient(circle, rgba(37,99,235,0.10), transparent 70%);
+    pointer-events: none;
   }
-  .title-group { display: flex; flex-direction: column; gap: 6px; }
-  .eyebrow-row { display: flex; align-items: center; gap: 10px; }
-  .eyebrow-dot {
-    width: 7px; height: 7px; border-radius: 50%;
-    background: #38bdf8;
-    box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+  .bg-orb-2 {
+    position: absolute; bottom: -200px; left: -120px; width: 650px; height: 650px;
+    border-radius: 50%; background: radial-gradient(circle, rgba(99,102,241,0.10), transparent 70%);
+    pointer-events: none;
   }
-  .eyebrow {
-    color: #38bdf8;
-    font-weight: 600;
-    font-size: 13px;
-    text-transform: uppercase;
-    letter-spacing: 1.6px;
+
+  /* Slide progress bar & top bar */
+  .deck-top {
+    position: absolute; top: 0; left: 0; right: 0; height: 76px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 64px;
+    z-index: 10;
   }
-  .title-main {
-    font-size: 30px;
-    font-weight: 600;
-    color: #f8fafc;
-    letter-spacing: -0.5px;
-    line-height: 1.2;
+  .brand-mark {
+    display: flex; align-items: center; gap: 14px;
+    font-size: 22px; font-weight: 800; color: #0f172a; letter-spacing: -0.4px;
   }
-  .subtitle {
-    font-size: 16px;
-    font-weight: 400;
-    color: #94a3b8;
-    letter-spacing: -0.1px;
+  .brand-dot {
+    width: 16px; height: 16px; border-radius: 5px;
+    background: var(--accent);
+    box-shadow: 0 4px 12px rgba(37,99,235,0.35);
   }
-  .meta-right {
-    font-size: 13px;
-    font-weight: 500;
-    color: #64748b;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
-    padding: 7px 14px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+  .slide-counter {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 20px; font-weight: 700; color: #475569;
+    background: rgba(255,255,255,0.85);
+    padding: 8px 20px; border-radius: 999px;
+    box-shadow: 0 4px 15px rgba(15,23,42,0.06);
+    border: 1px solid rgba(15,23,42,0.08);
   }
-  .stage-main {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 64px;
-    padding-top: 16px;
+
+  /* Main 2-column presentation canvas */
+  .deck-canvas {
+    position: absolute; top: 76px; bottom: 32px; left: 64px; right: 64px;
+    display: flex; align-items: center; justify-content: space-between; gap: 48px;
+    z-index: 5;
   }
-  .phone-col {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
+
+  .left-narrative {
+    width: 650px;
+    display: flex; flex-direction: column; justify-content: center; gap: 22px;
   }
-  .phone-caption {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 16px;
-    border-radius: 999px;
-    background: rgba(15, 23, 42, 0.65);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+  .chapter-pill {
+    display: inline-flex; align-items: center; gap: 10px;
+    align-self: flex-start;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 20px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 1.2px;
+    padding: 10px 24px; border-radius: 999px;
+    box-shadow: 0 8px 20px -4px rgba(37,99,235,0.4);
   }
-  .role-tag {
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 1.1px;
-    color: #38bdf8;
-    background: rgba(56, 189, 248, 0.12);
-    padding: 3px 9px;
-    border-radius: 999px;
+  .slide-title {
+    font-size: 52px; font-weight: 800; color: #0f172a;
+    line-height: 1.12; letter-spacing: -1.2px;
   }
-  .role-tag.teacher {
-    color: #a78bfa;
-    background: rgba(167, 139, 250, 0.14);
+  .slide-subtitle {
+    font-size: 26px; font-weight: 500; color: #334155;
+    line-height: 1.38; letter-spacing: -0.3px;
   }
-  .phone-name {
-    font-size: 14px;
-    font-weight: 500;
-    color: #e2e8f0;
-    letter-spacing: -0.1px;
+
+  .steps-stack {
+    display: flex; flex-direction: column; gap: 16px;
+    margin-top: 8px;
   }
-  .phone-frame {
-    width: 420px;
-    height: 760px;
-    background: linear-gradient(145deg, #1e293b, #0f172a);
-    border-radius: 40px;
-    padding: 10px;
+  .step-card {
+    display: flex; align-items: flex-start; gap: 18px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 2px solid rgba(15, 23, 42, 0.08);
+    border-radius: 22px;
+    padding: 20px 24px;
+    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+  }
+  .step-card.active {
+    background: #ffffff;
+    border-color: var(--accent);
+    transform: translateX(10px) scale(1.02);
+    box-shadow: 0 18px 38px -10px rgba(37, 99, 235, 0.22);
+  }
+  .step-num {
+    width: 44px; height: 44px; border-radius: 14px;
+    background: #e2e8f0; color: #475569;
+    font-size: 24px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.35s ease;
+  }
+  .step-card.active .step-num {
+    background: var(--accent); color: #ffffff;
+  }
+  .step-title {
+    font-size: 25px; font-weight: 800; color: #0f172a;
+    line-height: 1.25;
+  }
+  .step-desc {
+    font-size: 21px; font-weight: 500; color: #475569;
+    margin-top: 4px; line-height: 1.32;
+  }
+
+  /* Right live showcase area */
+  .right-showcase {
+    flex: 1; height: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 28px;
+  }
+
+  /* Large, clear device cards with huge role headers */
+  .device-card {
+    background: #ffffff;
+    border-radius: 34px;
+    padding: 14px 14px 16px 14px;
     box-shadow:
-      0 30px 70px -15px rgba(0, 0, 0, 0.75),
-      0 0 0 1px rgba(255, 255, 255, 0.12),
-      inset 0 1px 1px rgba(255, 255, 255, 0.15);
-    display: flex;
-    flex-direction: column;
+      0 28px 65px -15px rgba(15, 23, 42, 0.22),
+      0 0 0 2px rgba(15, 23, 42, 0.08);
+    display: flex; flex-direction: column; gap: 12px;
   }
-  .phone-frame.wide {
-    width: 480px;
-    height: 760px;
+  .device-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 18px;
+    background: #f1f5f9;
+    border-radius: 20px;
   }
-  .phone-screen {
-    flex: 1;
-    width: 100%;
-    height: 100%;
-    border: none;
-    border-radius: 31px;
-    background: #f5f5f4;
+  .device-role {
+    font-size: 19px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.8px;
+    padding: 6px 16px; border-radius: 999px;
+    background: #dbeafe; color: #1d4ed8;
+  }
+  .device-role.lecturer {
+    background: #ede9fe; color: #6d28d9;
+  }
+  .device-user {
+    font-size: 22px; font-weight: 700; color: #0f172a;
+  }
+  .device-screen-wrap {
+    width: 495px; height: 830px;
+    border-radius: 22px;
     overflow: hidden;
+    border: 2px solid #e2e8f0;
+    background: #f5f5f4;
   }
-  .glass-panel {
-    background: rgba(15, 23, 42, 0.55);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 24px;
-    padding: 32px;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.6);
+  .device-screen-wrap.single {
+    width: 580px; height: 835px;
   }
-  .glass-panel h3 {
-    font-size: 22px;
-    font-weight: 600;
-    color: #f8fafc;
-    letter-spacing: -0.3px;
-  }
-  .glass-panel p {
-    font-size: 15.5px;
-    color: #94a3b8;
-    line-height: 1.6;
-  }
-  .glass-panel img {
-    width: 100%;
-    border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    object-fit: contain;
-    background: #050811;
-  }
-  .spec-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-  }
-  .spec-item {
-    background: rgba(255, 255, 255, 0.025);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 14px;
-    padding: 16px 18px;
-  }
-  .spec-item .num {
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
-    color: #38bdf8;
-    margin-bottom: 4px;
+  .device-screen {
+    width: 100%; height: 100%;
+    object-fit: cover; object-position: top;
     display: block;
   }
-  .spec-item h4 {
-    font-size: 16px;
-    font-weight: 600;
-    color: #f1f5f9;
-    margin-bottom: 4px;
-    letter-spacing: -0.2px;
+
+  /* Animated Chapter Transition Splash Overlay */
+  .chapter-splash {
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #1d4ed8 100%);
+    color: #ffffff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 80px;
+    z-index: 50;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .spec-item p {
-    font-size: 13.5px;
-    color: #94a3b8;
-    line-height: 1.45;
+  .chapter-splash.hidden {
+    opacity: 0;
+    transform: translateY(-40px) scale(1.03);
+    pointer-events: none;
   }
-  .pill-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: auto;
+  .splash-pill {
+    background: rgba(255,255,255,0.16);
+    border: 2px solid rgba(255,255,255,0.3);
+    color: #93c5fd;
+    font-size: 26px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 2px;
+    padding: 12px 32px; border-radius: 999px;
+    margin-bottom: 28px;
   }
-  .pill {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    color: #cbd5e1;
-    padding: 6px 14px;
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 500;
-    letter-spacing: 0.2px;
+  .splash-title {
+    font-size: 82px; font-weight: 900; color: #ffffff;
+    letter-spacing: -2px; line-height: 1.08; max-width: 1450px;
+    margin-bottom: 24px;
+  }
+  .splash-sub {
+    font-size: 36px; font-weight: 500; color: #cbd5e1;
+    max-width: 1200px; line-height: 1.35;
   }
 </style>
 </head>
 <body>
-  <header class="top-header">
-    <div class="title-group">
-      <div class="eyebrow-row">
-        <span class="eyebrow-dot"></span>
-        <span class="eyebrow">${stepTag}</span>
-      </div>
-      <h1 class="title-main">${title}</h1>
-      <p class="subtitle">${subtitle}</p>
+  <div class="bg-orb-1"></div>
+  <div class="bg-orb-2"></div>
+
+  ${
+    splashTitle
+      ? `<div id="chapter-splash" class="chapter-splash">
+           <div class="splash-pill">${pill}</div>
+           <div class="splash-title">${splashTitle}</div>
+           <div class="splash-sub">${splashSub}</div>
+         </div>`
+      : ""
+  }
+
+  <header class="deck-top">
+    <div class="brand-mark">
+      <span class="brand-dot"></span>
+      <span>Lesson Tabs · Classroom Companion</span>
     </div>
-    <div class="meta-right">${metaRight}</div>
+    <div class="slide-counter">Slide ${slideNo} / ${totalSlides}</div>
   </header>
-  <main class="stage-main">
+
+  <main class="deck-canvas">
     ${
-      customBody
-        ? customBody
-        : phones === 1
-          ? `<div class="phone-col">
-               ${
-                 leftLabel
-                   ? `<div class="phone-caption">
-                        <span class="role-tag ${leftRole === "Lecturer" ? "teacher" : ""}">${leftRole}</span>
-                        <span class="phone-name">${leftLabel}</span>
-                      </div>`
-                   : ""
-               }
-               <div class="phone-frame wide"><img id="screen-1" class="phone-screen" style="object-fit:cover;object-position:top;" /></div>
-             </div>`
-          : `<div class="phone-col">
-               <div class="phone-caption">
-                 <span class="role-tag ${leftRole === "Lecturer" ? "teacher" : ""}">${leftRole}</span>
-                 <span class="phone-name">${leftLabel}</span>
-               </div>
-               <div class="phone-frame"><img id="screen-1" class="phone-screen" style="object-fit:cover;object-position:top;" /></div>
-             </div>
-             <div class="phone-col">
-               <div class="phone-caption">
-                 <span class="role-tag ${rightRole === "Lecturer" ? "teacher" : ""}">${rightRole}</span>
-                 <span class="phone-name">${rightLabel}</span>
-               </div>
-               <div class="phone-frame"><img id="screen-2" class="phone-screen" style="object-fit:cover;object-position:top;" /></div>
-             </div>`
+      fullHtml
+        ? fullHtml
+        : `<div class="left-narrative">
+             <div class="chapter-pill">${pill}</div>
+             <h1 class="slide-title">${title}</h1>
+             <p class="slide-subtitle">${subtitle}</p>
+             <div class="steps-stack">${stepsHtml}</div>
+           </div>
+           <div class="right-showcase">
+             ${rightHtml}
+           </div>`
     }
   </main>
 </body>
 </html>`;
 }
 
-/**
- * Mirrors live Playwright phone pages onto `<img>` elements inside the stage page so that
- * multiple phones (e.g. Teacher + Student) with separate sessions can be recorded side-by-side cleanly.
- */
+function twoPhonesRightHtml({
+  leftRole = "Lecturer",
+  leftUser = "Dr. Dana Cohen",
+  rightRole = "Student",
+  rightUser = "Noa Levi",
+}) {
+  return `
+    <div class="device-card">
+      <div class="device-header">
+        <span class="device-role ${leftRole === "Lecturer" ? "lecturer" : ""}">${leftRole}</span>
+        <span class="device-user">${leftUser}</span>
+      </div>
+      <div class="device-screen-wrap"><img id="screen-1" class="device-screen" /></div>
+    </div>
+    <div class="device-card">
+      <div class="device-header">
+        <span class="device-role ${rightRole === "Lecturer" ? "lecturer" : ""}">${rightRole}</span>
+        <span class="device-user">${rightUser}</span>
+      </div>
+      <div class="device-screen-wrap"><img id="screen-2" class="device-screen" /></div>
+    </div>
+  `;
+}
+
+async function setActiveStep(stagePage, stepIndex) {
+  await stagePage
+    .evaluate((idx) => {
+      document.querySelectorAll(".step-card").forEach((el, i) => {
+        if (i + 1 === idx) el.classList.add("active");
+        else el.classList.remove("active");
+      });
+    }, stepIndex)
+    .catch(() => {});
+}
+
+async function dismissSplashAfter(stagePage, delayMs = 1500) {
+  setTimeout(() => {
+    stagePage
+      .evaluate(() => {
+        const el = document.getElementById("chapter-splash");
+        if (el) el.classList.add("hidden");
+      })
+      .catch(() => {});
+  }, delayMs);
+}
+
 function startMirroring(stagePage, pairs) {
   let stopped = false;
   const loop = (async () => {
@@ -442,7 +492,7 @@ function startMirroring(stagePage, pairs) {
       for (const { page, imgId } of pairs) {
         if (stopped) break;
         try {
-          const buf = await page.screenshot({ type: "jpeg", quality: 88 });
+          const buf = await page.screenshot({ type: "jpeg", quality: 90 });
           const b64 = `data:image/jpeg;base64,${buf.toString("base64")}`;
           await stagePage.evaluate(
             ({ id, src }) => {
@@ -453,7 +503,7 @@ function startMirroring(stagePage, pairs) {
           );
         } catch {}
       }
-      await new Promise((r) => setTimeout(r, 70));
+      await new Promise((r) => setTimeout(r, 65));
     }
   })();
   return async () => {
@@ -462,12 +512,18 @@ function startMirroring(stagePage, pairs) {
   };
 }
 
-/** Hides the floating Netlify badge injected on the free tier so the phone screens look clean and official. */
-async function hideNetlifyBadge(page) {
+/**
+ * Enlarges the mobile app UI inside the phone viewport (zoom: 1.28) and hides third-party badges
+ * so every button, Hebrew label, chart, and table row is big and crystal-clear in the video.
+ */
+async function styleMobileAppForVideo(page) {
   await page
     .addStyleTag({
       content: `
-        iframe[title*="Netlify"], a[href*="netlify.com"], [class*="netlify"] { display: none !important; opacity: 0 !important; pointer-events: none !important; }
+        html { zoom: 1.24 !important; }
+        iframe[title*="Netlify"], a[href*="netlify.com"], [class*="netlify"] {
+          display: none !important; opacity: 0 !important; pointer-events: none !important;
+        }
       `,
     })
     .catch(() => {});
@@ -475,7 +531,7 @@ async function hideNetlifyBadge(page) {
 
 async function signInOnPage(page, email, password = state.password) {
   await page.goto(SITE_URL, { waitUntil: "networkidle" });
-  await hideNetlifyBadge(page);
+  await styleMobileAppForVideo(page);
   await page.getByLabel("אימייל").fill(email);
   await page.getByLabel("סיסמה").fill(password);
   await page.getByRole("button", { name: "כניסה", exact: true }).click();
@@ -487,186 +543,189 @@ async function main() {
   const classPhotoB64 = `data:image/jpeg;base64,${readFileSync(CLASS_PHOTO_PATH).toString("base64")}`;
   const matchedPhotoB64 = `data:image/png;base64,${readFileSync(MATCHED_PHOTO_PATH).toString("base64")}`;
 
-  // Persistent contexts for Teacher (Dr. Dana Cohen) and Student 1 (Noa Levi)
-  const teacherCtx = await browser.newContext({ viewport: { width: 400, height: 740 }, locale: "he-IL" });
-  const studentCtx = await browser.newContext({ viewport: { width: 400, height: 740 }, locale: "he-IL" });
+  const teacherCtx = await browser.newContext({ viewport: { width: 495, height: 830 }, locale: "he-IL" });
+  const studentCtx = await browser.newContext({ viewport: { width: 495, height: 830 }, locale: "he-IL" });
   const teacherPage = await teacherCtx.newPage();
   const studentPage = await studentCtx.newPage();
 
-  // Automatically strip floating third-party badges on every navigation
-  teacherPage.on("load", () => void hideNetlifyBadge(teacherPage));
-  studentPage.on("load", () => void hideNetlifyBadge(studentPage));
+  teacherPage.on("load", () => void styleMobileAppForVideo(teacherPage));
+  studentPage.on("load", () => void styleMobileAppForVideo(studentPage));
 
-  // Wake up Render server in advance so /attendance/class and /attendance/photos respond in <1s
   await fetch("https://lesson-server.onrender.com/health", { signal: AbortSignal.timeout(120_000) }).catch(() => {});
-
-  // Ensure any stale attendance round on activeLessonId is cleared before recording
   await db.from("attendance_rounds").delete().eq("lesson_id", state.activeLessonId);
-
-  // Pre-warm teacher session
   await signInOnPage(teacherPage, state.teacher.email);
 
-  // ---------------------------------------------------------------------------
-  // SCENE 01: Title + Problem Statement + Demo Class preview
-  // ---------------------------------------------------------------------------
-  const introHtml = stageTemplate({
-    stepTag: "Executive Overview",
-    title: "Lesson Tabs — Unified Classroom Companion for In-Person Teaching",
-    subtitle: "Replacing scattered classroom utilities with one zero-install web application on every student's phone",
-    metaRight: "System Architecture & Live Pilot",
-    customBody: `
-      <div style="display:flex; gap:40px; align-items:stretch; width:100%; justify-content:center; height:740px;">
-        <div class="glass-panel" style="width:820px; justify-content:space-between;">
-          <div>
-            <span style="font-size:12px; font-weight:600; letter-spacing:1.4px; text-transform:uppercase; color:#38bdf8; display:block; margin-bottom:10px;">
-              The Problem &amp; Our Approach
-            </span>
-            <h3 style="font-size:26px; margin-bottom:12px; line-height:1.3;">
-              One Lesson Page Instead of Scattered Logins and Room Codes
-            </h3>
-            <p>
-              University lectures often rely on separate tools for attendance, discussions, live polling, lecture summaries, and homework grading.
-              <strong style="color:#f1f5f9; font-weight:600;">Lesson Tabs</strong> places every workflow directly under the lesson in the weekly timetable.
+  // ===========================================================================
+  // SLIDE 1: Big Keynote Title & 5-Feature Overview Slide (with animated flip mid-scene)
+  // ===========================================================================
+  const slide01Html = deckSlideHtml({
+    slideNo: 1,
+    pill: "Overview · Web-Based Teaching Tool",
+    accent: "#2563eb",
+    fullHtml: `
+      <div style="width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:12px 0;">
+        <!-- Hero Banner -->
+        <div style="background:linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color:#fff; border-radius:36px; padding:44px 56px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 25px 50px -12px rgba(15,23,42,0.28);">
+          <div style="max-width:1080px;">
+            <div style="display:inline-block; background:#3b82f6; color:#fff; font-size:20px; font-weight:800; text-transform:uppercase; letter-spacing:1.5px; padding:8px 22px; border-radius:999px; margin-bottom:18px;">
+              One App Instead of Scattered Tools
+            </div>
+            <h1 style="font-size:66px; font-weight:900; letter-spacing:-1.8px; line-height:1.06; margin-bottom:16px;">
+              Everything an In-Person Lesson Needs
+            </h1>
+            <p style="font-size:30px; color:#cbd5e1; font-weight:500; line-height:1.35;">
+              Zero install · No room codes · Opens directly from the weekly timetable on every student's phone
             </p>
           </div>
-          <div class="spec-grid">
-            <div class="spec-item">
-              <span class="num">Feature 01 · Main</span>
-              <h4>Privacy-First Photo Attendance</h4>
-              <p>In-browser YuNet face counting, 4-minute student confirmation window, numbered photo verification, and Excel export.</p>
-            </div>
-            <div class="spec-item">
-              <span class="num">Feature 02 · Real-Time</span>
-              <h4>Lesson Forum &amp; Offline Resilience</h4>
-              <p>Live questions and suggestions with an anonymous classmate view, inline lecturer replies, and offline retry safety.</p>
-            </div>
-            <div class="spec-item">
-              <span class="num">Feature 03 · Interactive</span>
-              <h4>On-the-Spot Polls &amp; Forms</h4>
-              <p>Instant single-question comprehension polls and multi-question forms with live bar charts.</p>
-            </div>
-            <div class="spec-item">
-              <span class="num">Features 04 &amp; 05 · Gemini AI</span>
-              <h4>Video Summary &amp; Homework Review</h4>
-              <p>One-page structured summary from lecture recordings, plus section-by-section PDF homework feedback and class charts.</p>
-            </div>
-          </div>
-          <div class="pill-list">
-            <span class="pill">React 19 + TypeScript</span>
-            <span class="pill">Supabase Realtime &amp; Row-Level Security</span>
-            <span class="pill">OpenCV.js + YuNet In-Browser</span>
-            <span class="pill">Google Gemini Multimodal AI</span>
+          <div style="background:rgba(255,255,255,0.1); border:2px solid rgba(255,255,255,0.22); border-radius:28px; padding:26px 36px; text-align:center;">
+            <div style="font-size:20px; font-weight:700; color:#93c5fd; text-transform:uppercase; letter-spacing:1px;">Live Pilot</div>
+            <div style="font-size:34px; font-weight:900; color:#fff; margin-top:6px;">5 Built Features</div>
+            <div style="font-size:22px; color:#e2e8f0; margin-top:4px;">28-Face Demo Class</div>
           </div>
         </div>
-        <div class="glass-panel" style="width:880px; align-items:center; justify-content:space-between;">
-          <div style="width:100%; display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:13px; font-weight:600; color:#e2e8f0; letter-spacing:0.3px;">Simulated Lecture Hall Benchmark (28 Faces Across 6 Tiered Rows)</span>
-            <span style="font-size:12px; color:#64748b; font-weight:500;">26 px – 84 px Face Resolution</span>
+
+        <!-- 5 Big Feature Cards -->
+        <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:22px;">
+          <div style="background:#ffffff; border-radius:28px; padding:28px 24px; border:3px solid #2563eb; box-shadow:0 16px 35px rgba(37,99,235,0.14);">
+            <div style="font-size:20px; font-weight:900; color:#2563eb; text-transform:uppercase;">01 · Main Feature</div>
+            <div style="font-size:31px; font-weight:800; color:#0f172a; margin:10px 0;">Smart Attendance</div>
+            <div style="font-size:22px; color:#475569; line-height:1.35;">1 photo counts faces in-browser + 4-min student check-in &amp; Excel sheet.</div>
           </div>
-          <img src="${matchedPhotoB64}" style="max-height:575px; width:100%;" />
-          <p style="font-size:13.5px; color:#64748b; text-align:center;">
-            Demonstrated live with our 28-face simulated classroom dataset and Introduction to Probability tutorial &amp; homework
-          </p>
+          <div style="background:#ffffff; border-radius:28px; padding:28px 24px; border:2px solid #cbd5e1; box-shadow:0 12px 25px rgba(15,23,42,0.06);">
+            <div style="font-size:20px; font-weight:900; color:#059669; text-transform:uppercase;">02 · Real-Time</div>
+            <div style="font-size:31px; font-weight:800; color:#0f172a; margin:10px 0;">Lesson Forum</div>
+            <div style="font-size:22px; color:#475569; line-height:1.35;">Live questions &amp; suggestions, hidden-name option, and offline retry.</div>
+          </div>
+          <div style="background:#ffffff; border-radius:28px; padding:28px 24px; border:2px solid #cbd5e1; box-shadow:0 12px 25px rgba(15,23,42,0.06);">
+            <div style="font-size:20px; font-weight:900; color:#d97706; text-transform:uppercase;">03 · Interactive</div>
+            <div style="font-size:31px; font-weight:800; color:#0f172a; margin:10px 0;">Polls &amp; Forms</div>
+            <div style="font-size:22px; color:#475569; line-height:1.35;">Quick on-the-spot polls and multi-question forms with live bar charts.</div>
+          </div>
+          <div style="background:#ffffff; border-radius:28px; padding:28px 24px; border:2px solid #cbd5e1; box-shadow:0 12px 25px rgba(15,23,42,0.06);">
+            <div style="font-size:20px; font-weight:900; color:#7c3aed; text-transform:uppercase;">04 · Gemini AI</div>
+            <div style="font-size:31px; font-weight:800; color:#0f172a; margin:10px 0;">Video Summary</div>
+            <div style="font-size:22px; color:#475569; line-height:1.35;">Turns a recorded class into a 1-page summary with board formulas &amp; Q&amp;A.</div>
+          </div>
+          <div style="background:#ffffff; border-radius:28px; padding:28px 24px; border:2px solid #cbd5e1; box-shadow:0 12px 25px rgba(15,23,42,0.06);">
+            <div style="font-size:20px; font-weight:900; color:#db2777; text-transform:uppercase;">05 · Gemini AI</div>
+            <div style="font-size:31px; font-weight:800; color:#0f172a; margin:10px 0;">Homework Review</div>
+            <div style="font-size:22px; color:#475569; line-height:1.35;">Section-by-section PDF feedback without answer spoilers + class chart.</div>
+          </div>
         </div>
       </div>
     `,
   });
-  await recordStageScene(browser, "01-intro", introHtml, async (_stage, _ctx, dur) => {
-    await new Promise((r) => setTimeout(r, dur * 1000 * 0.8));
+  await recordStageScene(browser, "01-intro", slide01Html, async (_stage, _ctx, dur) => {
+    await new Promise((r) => setTimeout(r, dur * 1000 * 0.85));
   });
 
-  // ---------------------------------------------------------------------------
-  // SCENE 02: Sign in, Weekly Timetable, and Lesson Tabs
-  // ---------------------------------------------------------------------------
-  const freshStudentCtx = await browser.newContext({ viewport: { width: 400, height: 740 }, locale: "he-IL" });
+  // ===========================================================================
+  // SLIDE 2: Sign-In & Personal Weekly Timetable
+  // ===========================================================================
+  const freshStudentCtx = await browser.newContext({ viewport: { width: 495, height: 830 }, locale: "he-IL" });
   const freshStudentPage = await freshStudentCtx.newPage();
-  freshStudentPage.on("load", () => void hideNetlifyBadge(freshStudentPage));
+  freshStudentPage.on("load", () => void styleMobileAppForVideo(freshStudentPage));
   await freshStudentPage.goto(SITE_URL, { waitUntil: "networkidle" });
   await teacherPage.goto(SITE_URL, { waitUntil: "networkidle" });
 
-  const signinHtml = stageTemplate({
-    stepTag: "Authentication & Navigation",
-    title: "Email Sign-In, Personal Weekly Timetable & Lesson Workspace",
-    subtitle: "Students and lecturers sign in without room codes and open the active lesson into three dedicated tabs",
-    metaRight: "REQ-01 · REQ-04 · REQ-06",
-    phones: 2,
-    leftRole: "Student",
-    leftLabel: "Noa Levi · Mobile Browser",
-    rightRole: "Lecturer",
-    rightLabel: "Dr. Dana Cohen · Mobile Browser",
+  const slide02Html = deckSlideHtml({
+    slideNo: 2,
+    pill: "Getting Started",
+    accent: "#2563eb",
+    splashTitle: "Sign-In & Weekly Timetable",
+    splashSub: "One login opens today's lesson and all three classroom tabs",
+    title: "Sign In Once, Open Today's Lesson",
+    subtitle: "No room codes or separate links—every tool sits under the lesson.",
+    steps: [
+      { title: "Email Sign-In", desc: "Students & lecturers sign in from their phone browser." },
+      { title: "Personal Weekly Timetable", desc: "Highlights the lesson happening right now." },
+      { title: "Three Lesson Tabs", desc: "Attendance · Forum · Homework in one tap." },
+    ],
+    rightHtml: twoPhonesRightHtml({
+      leftRole: "Student",
+      leftUser: "Noa Levi",
+      rightRole: "Lecturer",
+      rightUser: "Dr. Dana Cohen",
+    }),
   });
 
-  await recordStageScene(browser, "02-signin", signinHtml, async (stagePage) => {
+  await recordStageScene(browser, "02-signin", slide02Html, async (stagePage) => {
+    void dismissSplashAfter(stagePage, 1200);
     const stop = startMirroring(stagePage, [
       { page: freshStudentPage, imgId: "screen-1" },
       { page: teacherPage, imgId: "screen-2" },
     ]);
     try {
+      await setActiveStep(stagePage, 1);
       await freshStudentPage.getByLabel("אימייל").fill(state.students[0].email);
       await freshStudentPage.getByLabel("סיסמה").fill(state.password);
-      await new Promise((r) => setTimeout(r, 700));
+      await new Promise((r) => setTimeout(r, 1400));
       await freshStudentPage.getByRole("button", { name: "כניסה", exact: true }).click();
       await freshStudentPage.getByRole("heading", { name: "השיעורים שלי" }).waitFor({ timeout: 20_000 });
-      await new Promise((r) => setTimeout(r, 1200));
 
+      await setActiveStep(stagePage, 2);
+      await new Promise((r) => setTimeout(r, 1500));
+
+      await setActiveStep(stagePage, 3);
       await freshStudentPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/attendance`, { waitUntil: "networkidle" });
       await teacherPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/attendance`, { waitUntil: "networkidle" });
-      await new Promise((r) => setTimeout(r, 1500));
+      await new Promise((r) => setTimeout(r, 1400));
     } finally {
       await stop();
     }
   });
   await freshStudentCtx.close();
-
-  // Sign in persistent studentPage as Noa Levi
   await signInOnPage(studentPage, state.students[0].email);
 
-  // ---------------------------------------------------------------------------
-  // SCENE 03: Feature 1 (Part 1) — Teacher takes class photo, YuNet counts 28 faces in browser
-  // ---------------------------------------------------------------------------
+  // ===========================================================================
+  // SLIDE 3: Feature 1 (Part 1) — Photo Attendance & In-Browser Face Counting
+  // ===========================================================================
   await teacherPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/attendance`, { waitUntil: "networkidle" });
-  const attPhotoHtml = stageTemplate({
-    stepTag: "Feature 01 · Automatic Attendance (Part 1 of 3)",
-    title: "In-Browser Face Detection with OpenCV.js & YuNet",
-    subtitle: "The lecturer captures one classroom photo; 28 faces are counted locally on the device and only the integer leaves the phone",
-    metaRight: "REQ-10 · REQ-12 · ADR-10",
-    customBody: `
-      <div style="display:flex; gap:56px; align-items:center;">
-        <div class="phone-col">
-          <div class="phone-caption">
-            <span class="role-tag teacher">Lecturer</span>
-            <span class="phone-name">Dr. Dana Cohen · Attendance Tab</span>
-          </div>
-          <div class="phone-frame"><img id="screen-1" class="phone-screen" style="object-fit:cover;object-position:top;" /></div>
+  const slide03Html = deckSlideHtml({
+    slideNo: 3,
+    pill: "Feature 1 · Smart Attendance",
+    accent: "#2563eb",
+    splashTitle: "Feature 1: Automatic Attendance",
+    splashSub: "One class photo counts 28 faces locally in the browser—privacy first",
+    title: "One Class Photo Counts 28 Faces Locally",
+    subtitle: "OpenCV.js & YuNet detect faces on the phone; only the number is sent.",
+    steps: [
+      { title: "Capture Lecture Hall", desc: "28 faces across 6 tiered rows (26px to 84px)." },
+      { title: "In-Browser Face Count", desc: "Photo stays on the device; only '28' leaves." },
+      { title: "Open 4-Minute Check-In", desc: "Students get 4 minutes to confirm attendance." },
+    ],
+    rightHtml: `
+      <div class="device-card">
+        <div class="device-header">
+          <span class="device-role lecturer">Lecturer</span>
+          <span class="device-user">Dr. Dana Cohen</span>
         </div>
-        <div class="glass-panel" style="width:840px; height:760px; justify-content:space-between;">
-          <div>
-            <span style="font-size:12px; font-weight:600; letter-spacing:1.4px; text-transform:uppercase; color:#38bdf8; display:block; margin-bottom:8px;">
-              Client-Side Computer Vision
-            </span>
-            <h3>28 Faces Detected Across 6 Tiered Lecture Rows</h3>
-            <p style="margin-top:6px;">
-              YuNet runs entirely inside WebAssembly in the lecturer's mobile browser. The raw image stays in IndexedDB on the lecturer's phone while the server receives only <code style="color:#38bdf8;">{ faceCount: 28 }</code>.
-            </p>
-          </div>
-          <img src="${classPhotoB64}" style="max-height:495px;" />
-          <div class="pill-list">
-            <span class="pill">28 Faces Counted Locally</span>
-            <span class="pill">Zero Biometric Templates Stored</span>
-            <span class="pill">Opens 4-Minute Confirmation Window</span>
-          </div>
+        <div class="device-screen-wrap"><img id="screen-1" class="device-screen" /></div>
+      </div>
+      <div class="device-card" style="width:560px; justify-content:space-between; padding:22px;">
+        <div>
+          <div style="font-size:19px; font-weight:800; color:#2563eb; text-transform:uppercase;">Simulated Demo Class</div>
+          <div style="font-size:30px; font-weight:800; color:#0f172a; margin-top:4px;">28 Faces Counted in Browser</div>
+        </div>
+        <img src="${matchedPhotoB64}" style="width:100%; border-radius:20px; border:2px solid #cbd5e1;" />
+        <div style="background:#eff6ff; border:2px solid #bfdbfe; border-radius:18px; padding:16px 20px; font-size:22px; font-weight:700; color:#1e40af;">
+          ✓ Privacy by Design: Only <code style="background:#dbeafe;padding:2px 8px;border-radius:8px;">faceCount: 28</code> is sent
         </div>
       </div>
     `,
   });
 
-  await recordStageScene(browser, "03-attendance-photo", attPhotoHtml, async (stagePage) => {
+  await recordStageScene(browser, "03-attendance-photo", slide03Html, async (stagePage) => {
+    void dismissSplashAfter(stagePage, 1300);
     const stop = startMirroring(stagePage, [{ page: teacherPage, imgId: "screen-1" }]);
     try {
-      await new Promise((r) => setTimeout(r, 800));
-      await teacherPage.getByLabel("צילום הכיתה").setInputFiles(CLASS_PHOTO_PATH);
-      await teacherPage.getByText(/בתמונה נמצאו \d+ פנים/).waitFor({ timeout: 90_000 });
+      await setActiveStep(stagePage, 1);
       await new Promise((r) => setTimeout(r, 1500));
+      await teacherPage.getByLabel("צילום הכיתה").setInputFiles(CLASS_PHOTO_PATH);
+      await setActiveStep(stagePage, 2);
+      await teacherPage.getByText(/בתמונה נמצאו \d+ פנים/).waitFor({ timeout: 90_000 });
+      await new Promise((r) => setTimeout(r, 1400));
+      await setActiveStep(stagePage, 3);
       await teacherPage.getByRole("button", { name: "שליחה ופתיחת האישורים" }).click();
       await teacherPage.getByRole("heading", { name: /נשארו/ }).waitFor({ timeout: 90_000 });
       await new Promise((r) => setTimeout(r, 1200));
@@ -675,9 +734,9 @@ async function main() {
     }
   });
 
-  // ---------------------------------------------------------------------------
-  // SCENE 04: Feature 1 (Part 2) — Students confirm "I was in the lesson", 29 > 28 faces -> Share numbered photo
-  // ---------------------------------------------------------------------------
+  // ===========================================================================
+  // SLIDE 4: Feature 1 (Part 2) — Live Confirmations & Sharing the Numbered Photo
+  // ===========================================================================
   await studentPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/attendance`, { waitUntil: "networkidle" });
   const confirmRows = state.students.slice(1, 28).map((s) => ({
     lesson_id: state.activeLessonId,
@@ -685,42 +744,52 @@ async function main() {
   }));
   await db.from("attendance_confirmations").insert(confirmRows);
 
-  const attConfirmHtml = stageTemplate({
-    stepTag: "Feature 01 · Automatic Attendance (Part 2 of 3)",
-    title: "Live Student Confirmations & Numbered Photo Verification",
-    subtitle: "Students confirm within 4 minutes; when 29 confirmations exceed the 28 detected faces, the lecturer shares a numbered photo",
-    metaRight: "REQ-13 · REQ-15 · REQ-16",
-    phones: 2,
-    leftRole: "Lecturer",
-    leftLabel: "Dr. Dana Cohen · 29 Confirmed vs. 28 Faces",
-    rightRole: "Student",
-    rightLabel: "Noa Levi · One-Tap Confirmation",
+  const slide04Html = deckSlideHtml({
+    slideNo: 4,
+    pill: "Feature 1 · Smart Attendance",
+    accent: "#2563eb",
+    title: "29 Confirmations vs. 28 Faces",
+    subtitle: "When more students confirm than faces found, the numbered photo is shared.",
+    steps: [
+      { title: "One-Tap Student Check-In", desc: "Students tap 'I was in the lesson' within 4 minutes." },
+      { title: "29 Confirmed > 28 Faces", desc: "Detects that someone confirmed from outside the hall." },
+      { title: "Share Numbered Class Photo", desc: "Draws a number (1–28) on every face for verification." },
+    ],
+    rightHtml: twoPhonesRightHtml({
+      leftRole: "Lecturer",
+      leftUser: "Dr. Dana Cohen",
+      rightRole: "Student",
+      rightUser: "Noa Levi",
+    }),
   });
 
-  await recordStageScene(browser, "04-attendance-confirm", attConfirmHtml, async (stagePage) => {
+  await recordStageScene(browser, "04-attendance-confirm", slide04Html, async (stagePage) => {
     const stop = startMirroring(stagePage, [
       { page: teacherPage, imgId: "screen-1" },
       { page: studentPage, imgId: "screen-2" },
     ]);
     try {
+      await setActiveStep(stagePage, 1);
       await new Promise((r) => setTimeout(r, 900));
       const btn = studentPage.getByRole("button", { name: "הייתי בשיעור" });
-      if (await btn.isVisible()) {
-        await btn.click();
-      }
+      if (await btn.isVisible()) await btn.click();
+
       await db.from("attendance_confirmations").insert({
         lesson_id: state.activeLessonId,
         student_id: state.students[28].id,
       });
       await new Promise((r) => setTimeout(r, 1200));
 
+      await setActiveStep(stagePage, 2);
       await db
         .from("attendance_rounds")
         .update({ expires_at: new Date(Date.now() - 1000).toISOString() })
         .eq("lesson_id", state.activeLessonId);
       await teacherPage.reload({ waitUntil: "networkidle" });
       await teacherPage.getByRole("button", { name: "שיתוף התמונה עם מספרים" }).waitFor({ timeout: 20_000 });
-      await new Promise((r) => setTimeout(r, 1200));
+      await new Promise((r) => setTimeout(r, 1300));
+
+      await setActiveStep(stagePage, 3);
       await teacherPage.getByRole("button", { name: "שיתוף התמונה עם מספרים" }).click();
       await teacherPage.getByText("התמונה שותפה עם הסטודנטים שאישרו.", { exact: false }).waitFor({ timeout: 30_000 });
       await studentPage.reload({ waitUntil: "networkidle" });
@@ -730,9 +799,9 @@ async function main() {
     }
   });
 
-  // ---------------------------------------------------------------------------
-  // SCENE 05: Feature 1 (Part 3) — Picking a face number, resolving conflict on #3, override & Excel download
-  // ---------------------------------------------------------------------------
+  // ===========================================================================
+  // SLIDE 5: Feature 1 (Part 3) — Picking a Face Number, Conflict Resolution & Excel
+  // ===========================================================================
   const otherClaims = [
     { lesson_id: state.activeLessonId, student_id: state.students[1].id, number: 3 },
     { lesson_id: state.activeLessonId, student_id: state.students[2].id, number: null },
@@ -744,118 +813,154 @@ async function main() {
   ];
   await db.from("number_claims").insert(otherClaims);
 
-  const attResolveHtml = stageTemplate({
-    stepTag: "Feature 01 · Automatic Attendance (Part 3 of 3)",
-    title: "Conflict Resolution, Manual Overrides & Excel Spreadsheet Export",
-    subtitle: "Each student claims their face number; the lecturer resolves duplicate claims with one tap and exports an RTL Excel sheet",
-    metaRight: "REQ-17 · REQ-18 · REQ-19",
-    phones: 2,
-    leftRole: "Lecturer",
-    leftLabel: "Dr. Dana Cohen · Conflict Resolution & Sheet",
-    rightRole: "Student",
-    rightLabel: "Noa Levi · Face Number Selection",
+  const slide05Html = deckSlideHtml({
+    slideNo: 5,
+    pill: "Feature 1 · Smart Attendance",
+    accent: "#2563eb",
+    title: "Pick Your Face Number & Export Excel",
+    subtitle: "Unique picks count immediately; duplicate picks go to the lecturer.",
+    steps: [
+      { title: "Student Picks Face #3", desc: "Noa selects number 3 from the numbered class photo." },
+      { title: "Resolve Conflict in 1 Tap", desc: "Two students claimed #3—the lecturer approves Noa." },
+      { title: "Live Sheet & Excel Export", desc: "Manual override per row + right-to-left .xlsx download." },
+    ],
+    rightHtml: twoPhonesRightHtml({
+      leftRole: "Lecturer",
+      leftUser: "Dr. Dana Cohen",
+      rightRole: "Student",
+      rightUser: "Noa Levi",
+    }),
   });
 
-  await recordStageScene(browser, "05-attendance-resolve", attResolveHtml, async (stagePage) => {
+  await recordStageScene(browser, "05-attendance-resolve", slide05Html, async (stagePage) => {
     const stop = startMirroring(stagePage, [
       { page: teacherPage, imgId: "screen-1" },
       { page: studentPage, imgId: "screen-2" },
     ]);
     try {
+      await setActiveStep(stagePage, 1);
       await studentPage.getByRole("button", { name: "3", exact: true }).click();
       await new Promise((r) => setTimeout(r, 700));
       await studentPage.getByRole("button", { name: "אני מספר 3" }).click();
       await teacherPage.reload({ waitUntil: "networkidle" });
       await new Promise((r) => setTimeout(r, 1400));
 
+      await setActiveStep(stagePage, 2);
       const approveBtn = teacherPage.getByRole("button", { name: "אישור הבחירה של נועה לוי" });
-      if (await approveBtn.isVisible()) {
-        await approveBtn.click();
-      }
+      if (await approveBtn.isVisible()) await approveBtn.click();
       await studentPage.reload({ waitUntil: "networkidle" });
       await new Promise((r) => setTimeout(r, 1200));
 
+      await setActiveStep(stagePage, 3);
       await teacherPage.evaluate(() => window.scrollBy({ top: 360, behavior: "smooth" }));
-      await new Promise((r) => setTimeout(r, 1200));
+      await new Promise((r) => setTimeout(r, 1300));
     } finally {
       await stop();
     }
   });
 
-  // ---------------------------------------------------------------------------
-  // SCENE 06: Feature 2 — Forum (Real-time comments, hidden name option, teacher reply)
-  // ---------------------------------------------------------------------------
+  // ===========================================================================
+  // SLIDE 6: Feature 2 — Real-Time Lesson Forum
+  // ===========================================================================
   await teacherPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/forum`, { waitUntil: "networkidle" });
   await studentPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/forum`, { waitUntil: "networkidle" });
 
-  const forumHtml = stageTemplate({
-    stepTag: "Feature 02 · Real-Time Lesson Forum",
-    title: "Live Questions, Suggestions & Anonymous Classmate Option",
-    subtitle: "Messages appear in real time across the classroom; students can hide their name from peers while the lecturer replies inline",
-    metaRight: "REQ-20 · REQ-23 · REQ-25",
-    phones: 2,
-    leftRole: "Lecturer",
-    leftLabel: "Dr. Dana Cohen · Inline Reply & Moderation",
-    rightRole: "Student",
-    rightLabel: "Noa Levi · Hidden-Name Question",
+  const slide06Html = deckSlideHtml({
+    slideNo: 6,
+    pill: "Feature 2 · Lesson Forum",
+    accent: "#059669",
+    splashTitle: "Feature 2: Real-Time Lesson Forum",
+    splashSub: "Live questions & suggestions, anonymous classmate mode, and inline lecturer replies",
+    title: "Live Questions & Hidden-Name Mode",
+    subtitle: "Students ask in real time without fear of judgment; messages survive offline drops.",
+    steps: [
+      { title: "Hide Name from Classmates", desc: "Peers see 'Hidden Name'; lecturer sees the author." },
+      { title: "Instant Realtime Delivery", desc: "Appears on every phone in under 2 seconds." },
+      { title: "Inline Lecturer Reply", desc: "Teacher replies directly underneath the question." },
+    ],
+    rightHtml: twoPhonesRightHtml({
+      leftRole: "Lecturer",
+      leftUser: "Dr. Dana Cohen",
+      rightRole: "Student",
+      rightUser: "Noa Levi",
+    }),
   });
 
-  await recordStageScene(browser, "06-forum", forumHtml, async (stagePage) => {
+  await recordStageScene(browser, "06-forum", slide06Html, async (stagePage) => {
+    void dismissSplashAfter(stagePage, 1200);
     const stop = startMirroring(stagePage, [
       { page: teacherPage, imgId: "screen-1" },
       { page: studentPage, imgId: "screen-2" },
     ]);
     try {
+      await setActiveStep(stagePage, 1);
+      await new Promise((r) => setTimeout(r, 1200));
       await studentPage.getByLabel("הודעה חדשה").fill("אפשר להראות עוד דוגמה להסתברות מותנית עם שלוש קוביות?");
       await studentPage.getByLabel("להסתיר את השם שלי מהכיתה").check();
-      await new Promise((r) => setTimeout(r, 700));
+      await new Promise((r) => setTimeout(r, 600));
+
+      await setActiveStep(stagePage, 2);
       await studentPage.getByRole("button", { name: "שליחה" }).click();
       await teacherPage.getByText("אפשר להראות עוד דוגמה", { exact: false }).waitFor({ timeout: 10_000 });
-      await new Promise((r) => setTimeout(r, 1000));
+      await new Promise((r) => setTimeout(r, 900));
 
+      await setActiveStep(stagePage, 3);
       const article = teacherPage.locator("article", { hasText: "אפשר להראות עוד דוגמה" });
       await article.getByRole("button", { name: "תגובה" }).click();
       await teacherPage.getByRole("textbox", { name: "תגובה" }).fill("כן, מיד נפתור תרגיל כזה על הלוח.");
       await teacherPage.getByRole("button", { name: "שליחה" }).click();
       await studentPage.getByText("כן, מיד נפתור תרגיל כזה על הלוח.").waitFor({ timeout: 10_000 });
-      await new Promise((r) => setTimeout(r, 1200));
+      await new Promise((r) => setTimeout(r, 1100));
     } finally {
       await stop();
     }
   });
 
-  // ---------------------------------------------------------------------------
-  // SCENE 07: Feature 3 — Quick Polls & Forms with live results chart
-  // ---------------------------------------------------------------------------
-  const pollsHtml = stageTemplate({
-    stepTag: "Feature 03 · Quick Polls & Multi-Question Forms",
-    title: "On-the-Spot Comprehension Polls with Live Class Distribution",
-    subtitle: "Lecturers launch quick polls or structured forms in seconds and monitor the response distribution as votes arrive",
-    metaRight: "REQ-30 · REQ-35 · REQ-61",
-    phones: 2,
-    leftRole: "Lecturer",
-    leftLabel: "Dr. Dana Cohen · Poll Composer & Results",
-    rightRole: "Student",
-    rightLabel: "Noa Levi · Live Poll Voting & Chart",
+  // ===========================================================================
+  // SLIDE 7: Feature 3 — Quick Polls & Forms
+  // ===========================================================================
+  const slide07Html = deckSlideHtml({
+    slideNo: 7,
+    pill: "Feature 3 · Polls & Forms",
+    accent: "#d97706",
+    splashTitle: "Feature 3: Quick Polls & Forms",
+    splashSub: "Launch an on-the-spot comprehension poll in seconds and watch results live",
+    title: "On-the-Spot Polls with Live Charts",
+    subtitle: "Check class understanding in seconds—plus multi-question draft forms.",
+    steps: [
+      { title: "Create Poll in Seconds", desc: "Lecturer types a question & options inside the forum." },
+      { title: "Students Vote on Their Phone", desc: "Appears immediately with no page reload." },
+      { title: "Live Bar Chart Distribution", desc: "Updates in real time as 20+ students vote." },
+    ],
+    rightHtml: twoPhonesRightHtml({
+      leftRole: "Lecturer",
+      leftUser: "Dr. Dana Cohen",
+      rightRole: "Student",
+      rightUser: "Noa Levi",
+    }),
   });
 
-  await recordStageScene(browser, "07-polls", pollsHtml, async (stagePage) => {
+  await recordStageScene(browser, "07-polls", slide07Html, async (stagePage) => {
+    void dismissSplashAfter(stagePage, 1150);
     const stop = startMirroring(stagePage, [
       { page: teacherPage, imgId: "screen-1" },
       { page: studentPage, imgId: "screen-2" },
     ]);
     try {
+      await setActiveStep(stagePage, 1);
+      await new Promise((r) => setTimeout(r, 1100));
       await teacherPage.getByRole("button", { name: "סקר חדש" }).click();
       await teacherPage.getByLabel("שאלת הסקר").fill("עד כמה ברור המעבר ממרחב המדגם לנוסחת בייס?");
       await teacherPage.getByLabel("אפשרות 1").fill("ברור לגמרי");
       await teacherPage.getByLabel("אפשרות 2").fill("צריך עוד דוגמה");
-      await new Promise((r) => setTimeout(r, 600));
       await teacherPage.getByRole("button", { name: "פרסום הסקר" }).click();
 
+      await setActiveStep(stagePage, 2);
       const pollCard = studentPage.getByRole("article", { name: /סקר: עד כמה ברור/ });
       await pollCard.waitFor({ timeout: 10_000 });
       await pollCard.getByRole("button", { name: "ברור לגמרי" }).click();
 
+      await setActiveStep(stagePage, 3);
       const { data: surveyRow } = await db
         .from("surveys")
         .select("id")
@@ -874,39 +979,53 @@ async function main() {
       }
       await teacherPage.reload({ waitUntil: "networkidle" });
       await studentPage.reload({ waitUntil: "networkidle" });
-      await new Promise((r) => setTimeout(r, 1500));
+      await teacherPage.evaluate(() => window.scrollBy({ top: 260, behavior: "smooth" }));
+      await studentPage.evaluate(() => window.scrollBy({ top: 260, behavior: "smooth" }));
+      await new Promise((r) => setTimeout(r, 1400));
     } finally {
       await stop();
     }
   });
 
-  // ---------------------------------------------------------------------------
-  // SCENE 08: Feature 4 — Lesson Summary from the 10-minute Probability Tutorial video
-  // ---------------------------------------------------------------------------
+  // ===========================================================================
+  // SLIDE 8: Feature 4 — AI Video Summary (10-Min Probability Tutorial)
+  // ===========================================================================
   await db.from("lesson_summaries").delete().eq("lesson_id", state.pastLessonId);
   await teacherPage.goto(`${SITE_URL}/lessons/${state.pastLessonId}/summary`, { waitUntil: "networkidle" });
   await studentPage.goto(`${SITE_URL}/lessons/${state.pastLessonId}/summary`, { waitUntil: "networkidle" });
 
-  const summaryHtml = stageTemplate({
-    stepTag: "Feature 04 · AI Video Summary",
-    title: "Automated One-Page Lesson Summary from Recorded Class Video",
-    subtitle: "Gemini transcribes the 10-minute probability tutorial audio and board writing into key terms, formulas, and student Q&A",
-    metaRight: "REQ-40 · REQ-45 · REQ-73",
-    phones: 2,
-    leftRole: "Lecturer",
-    leftLabel: "Dr. Dana Cohen · Upload, Edit & Publish",
-    rightRole: "Student",
-    rightLabel: "Noa Levi · Published One-Page Summary",
+  const slide08Html = deckSlideHtml({
+    slideNo: 8,
+    pill: "Feature 4 · AI Video Summary",
+    accent: "#7c3aed",
+    splashTitle: "Feature 4: AI Video Summary",
+    splashSub: "Turns our 10-minute Probability Tutorial recording into a 1-page study sheet",
+    title: "10-Min Tutorial → 1-Page Summary",
+    subtitle: "Gemini transcribes speech & board formulas, then runs a self-check pass.",
+    steps: [
+      { title: "Upload Class Recording", desc: "10-minute Hebrew probability tutorial video." },
+      { title: "Structured 1-Page Document", desc: "Key terms in bold, board formulas, and student Q&A." },
+      { title: "Review, Edit & Publish", desc: "Private to the lecturer until published to the class." },
+    ],
+    rightHtml: twoPhonesRightHtml({
+      leftRole: "Lecturer",
+      leftUser: "Dr. Dana Cohen",
+      rightRole: "Student",
+      rightUser: "Noa Levi",
+    }),
   });
 
-  await recordStageScene(browser, "08-summary", summaryHtml, async (stagePage) => {
+  await recordStageScene(browser, "08-summary", slide08Html, async (stagePage) => {
+    void dismissSplashAfter(stagePage, 1500);
     const stop = startMirroring(stagePage, [
       { page: teacherPage, imgId: "screen-1" },
       { page: studentPage, imgId: "screen-2" },
     ]);
     try {
+      await setActiveStep(stagePage, 1);
+      await new Promise((r) => setTimeout(r, 1600));
       await teacherPage.getByLabel("הקלטת השיעור").setInputFiles(LESSON_VIDEO_PATH);
-      await new Promise((r) => setTimeout(r, 1200));
+      await new Promise((r) => setTimeout(r, 1100));
 
       await db.from("lesson_summaries").upsert({
         lesson_id: state.pastLessonId,
@@ -915,8 +1034,9 @@ async function main() {
         published: false,
       });
       await teacherPage.reload({ waitUntil: "networkidle" });
-      await new Promise((r) => setTimeout(r, 1600));
+      await new Promise((r) => setTimeout(r, 1500));
 
+      await setActiveStep(stagePage, 2);
       await db.from("lesson_summaries").upsert({
         lesson_id: state.pastLessonId,
         status: "ready",
@@ -929,42 +1049,55 @@ async function main() {
       await teacherPage.getByRole("button", { name: "פרסום לכיתה" }).waitFor({ timeout: 15_000 });
       await new Promise((r) => setTimeout(r, 1600));
 
+      await setActiveStep(stagePage, 3);
       await teacherPage.getByRole("button", { name: "פרסום לכיתה" }).click();
       await studentPage.reload({ waitUntil: "networkidle" });
       await studentPage.getByRole("article", { name: "הסיכום" }).waitFor({ timeout: 15_000 });
       await new Promise((r) => setTimeout(r, 1500));
-      await studentPage.evaluate(() => window.scrollBy({ top: 320, behavior: "smooth" }));
-      await teacherPage.evaluate(() => window.scrollBy({ top: 320, behavior: "smooth" }));
+      await studentPage.evaluate(() => window.scrollBy({ top: 280, behavior: "smooth" }));
+      await teacherPage.evaluate(() => window.scrollBy({ top: 280, behavior: "smooth" }));
       await new Promise((r) => setTimeout(r, 1800));
     } finally {
       await stop();
     }
   });
 
-  // ---------------------------------------------------------------------------
-  // SCENE 09: Feature 5 — Homework Review & Class Comparison Chart
-  // ---------------------------------------------------------------------------
+  // ===========================================================================
+  // SLIDE 9: Feature 5 — AI Homework Review & Class Comparison Chart
+  // ===========================================================================
   await teacherPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/homework`, { waitUntil: "networkidle" });
   await studentPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/homework`, { waitUntil: "networkidle" });
 
-  const homeworkHtml = stageTemplate({
-    stepTag: "Feature 05 · AI Homework Review & Class Benchmark",
-    title: "Deep Section-by-Section PDF Feedback & Class Comparison Chart",
-    subtitle: "Students receive constructive guidance without answer spoilers, alongside an interactive ranking filterable by question",
-    metaRight: "REQ-50 · REQ-53 · REQ-57",
-    phones: 2,
-    leftRole: "Student",
-    leftLabel: "Noa Levi · Personal AI Feedback Report",
-    rightRole: "Lecturer",
-    rightLabel: "Dr. Dana Cohen · Course-Wide Comparison Chart",
+  const slide09Html = deckSlideHtml({
+    slideNo: 9,
+    pill: "Feature 5 · AI Homework Review",
+    accent: "#db2777",
+    splashTitle: "Feature 5: AI Homework Review",
+    splashSub: "Deep section-by-section PDF feedback without giving away the answer + class chart",
+    title: "Instant AI Review & Class Chart",
+    subtitle: "Up to 3 checks per homework—guides improvement without spoiling answers.",
+    steps: [
+      { title: "Upload Solution PDF", desc: "Student submits their Probability Homework 3 PDF." },
+      { title: "3-Part Section Feedback", desc: "What meets requirements, what's missing & next direction." },
+      { title: "Interactive Class Ranking", desc: "Compare scores overall or filter by specific question." },
+    ],
+    rightHtml: twoPhonesRightHtml({
+      leftRole: "Student",
+      leftUser: "Noa Levi · AI Report",
+      rightRole: "Lecturer",
+      rightUser: "Dr. Dana Cohen · Class Chart",
+    }),
   });
 
-  await recordStageScene(browser, "09-homework", homeworkHtml, async (stagePage) => {
+  await recordStageScene(browser, "09-homework", slide09Html, async (stagePage) => {
+    void dismissSplashAfter(stagePage, 1500);
     const stop = startMirroring(stagePage, [
       { page: studentPage, imgId: "screen-1" },
       { page: teacherPage, imgId: "screen-2" },
     ]);
     try {
+      await setActiveStep(stagePage, 1);
+      await new Promise((r) => setTimeout(r, 1600));
       await studentPage.getByLabel("פתרון לבדיקה (PDF)").setInputFiles(HW_PARTIAL_PDF);
       await new Promise((r) => setTimeout(r, 1000));
 
@@ -1055,72 +1188,77 @@ async function main() {
         report: { sections: noaSections },
       });
 
+      await setActiveStep(stagePage, 2);
       await studentPage.reload({ waitUntil: "networkidle" });
       await teacherPage.reload({ waitUntil: "networkidle" });
       await new Promise((r) => setTimeout(r, 1500));
 
       await studentPage.evaluate(() => window.scrollBy({ top: 380, behavior: "smooth" }));
-      await new Promise((r) => setTimeout(r, 2000));
+      await new Promise((r) => setTimeout(r, 1800));
 
+      await setActiveStep(stagePage, 3);
       await studentPage.evaluate(() => window.scrollBy({ top: 750, behavior: "smooth" }));
-      await teacherPage.evaluate(() => window.scrollBy({ top: 300, behavior: "smooth" }));
-      await new Promise((r) => setTimeout(r, 1600));
+      await teacherPage.evaluate(() => window.scrollBy({ top: 320, behavior: "smooth" }));
+      await new Promise((r) => setTimeout(r, 1500));
       const filterSelect = studentPage.getByRole("region", { name: "גרף הכיתה" }).getByLabel("לפי");
       if (await filterSelect.isVisible()) {
         await filterSelect.selectOption({ label: "שאלה 3" });
       }
-      await new Promise((r) => setTimeout(r, 1600));
+      await new Promise((r) => setTimeout(r, 1500));
     } finally {
       await stop();
     }
   });
 
-  // ---------------------------------------------------------------------------
-  // SCENE 10: Closing Slide (Live URL, Automated Tests & CI, MIT License)
-  // ---------------------------------------------------------------------------
-  const outroHtml = stageTemplate({
-    stepTag: "Production Deployment & Quality Assurance",
-    title: "Live in the Browser — Verified by Continuous Automated Testing",
-    subtitle: "Zero installation on student phones, full requirement traceability, and end-to-end Playwright verification on every push",
-    metaRight: "MIT Open-Source License",
-    customBody: `
-      <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:36px; text-align:center; max-width:1320px; width:100%;">
-        <div style="background:rgba(15, 23, 42, 0.7); border:1px solid rgba(56, 189, 248, 0.35); padding:32px 64px; border-radius:24px; box-shadow:0 24px 60px -15px rgba(0,0,0,0.65);">
-          <span style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:1.6px; color:#38bdf8; display:block; margin-bottom:10px;">
-            Live Production Application
-          </span>
-          <div style="font-size:48px; font-weight:600; color:#f8fafc; letter-spacing:-0.8px;">
+  // ===========================================================================
+  // SLIDE 10: Bold Closing Keynote Slide
+  // ===========================================================================
+  const slide10Html = deckSlideHtml({
+    slideNo: 10,
+    pill: "Ready for the Classroom",
+    accent: "#2563eb",
+    fullHtml: `
+      <div style="width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:12px 0;">
+        <div style="background:linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color:#fff; border-radius:36px; padding:54px 64px; text-align:center; box-shadow:0 25px 55px -12px rgba(15,23,42,0.3);">
+          <div style="display:inline-block; background:#3b82f6; color:#fff; font-size:22px; font-weight:800; text-transform:uppercase; letter-spacing:1.5px; padding:10px 28px; border-radius:999px; margin-bottom:22px;">
+            Try It Live Today — Nothing to Install
+          </div>
+          <div style="font-size:78px; font-weight:900; letter-spacing:-2px; color:#ffffff; margin-bottom:14px;">
             https://lesson-tabs.netlify.app
           </div>
+          <div style="font-size:30px; color:#cbd5e1; font-weight:500;">
+            All 5 features built, deployed, and verified end-to-end on mobile browsers
+          </div>
         </div>
-        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:24px; width:100%; text-align:left;">
-          <div class="glass-panel" style="padding:26px;">
-            <span style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:1.3px; color:#38bdf8;">Continuous Verification</span>
-            <h3 style="font-size:19px;">Automated CI Test Suite</h3>
-            <p style="font-size:14.5px;">Unit, database integration, and multi-browser Playwright end-to-end tests run automatically via GitHub Actions on every push.</p>
+
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:28px;">
+          <div style="background:#ffffff; border-radius:28px; padding:34px 32px; border:2px solid #cbd5e1; box-shadow:0 14px 30px rgba(15,23,42,0.06);">
+            <div style="font-size:21px; font-weight:900; color:#2563eb; text-transform:uppercase;">Continuous CI Verification</div>
+            <div style="font-size:34px; font-weight:800; color:#0f172a; margin:10px 0;">Automated Tests on Every Push</div>
+            <div style="font-size:24px; color:#475569; line-height:1.38;">Unit, database integration, and Playwright browser tests run in GitHub Actions.</div>
           </div>
-          <div class="glass-panel" style="padding:26px;">
-            <span style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:1.3px; color:#a78bfa;">Privacy &amp; Security by Design</span>
-            <h3 style="font-size:19px;">On-Device Vision &amp; RLS</h3>
-            <p style="font-size:14.5px;">Face counting executes locally in WebAssembly, database access is enforced via PostgreSQL Row-Level Security, and AI keys remain server-only.</p>
+          <div style="background:#ffffff; border-radius:28px; padding:34px 32px; border:2px solid #cbd5e1; box-shadow:0 14px 30px rgba(15,23,42,0.06);">
+            <div style="font-size:21px; font-weight:900; color:#059669; text-transform:uppercase;">Privacy &amp; Security by Design</div>
+            <div style="font-size:34px; font-weight:800; color:#0f172a; margin:10px 0;">On-Device Vision &amp; RLS</div>
+            <div style="font-size:24px; color:#475569; line-height:1.38;">Face detection runs in the browser, access is locked by Row-Level Security, and keys stay on the server.</div>
           </div>
-          <div class="glass-panel" style="padding:26px;">
-            <span style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:1.3px; color:#34d399;">Engineering Rigor</span>
-            <h3 style="font-size:19px;">Full Traceability &amp; Docs</h3>
-            <p style="font-size:14.5px;">Backed by empirical technical spikes, SRS, SDD, EDD class &amp; sequence diagrams, and an automated STP/STD traceability matrix.</p>
+          <div style="background:#ffffff; border-radius:28px; padding:34px 32px; border:2px solid #cbd5e1; box-shadow:0 14px 30px rgba(15,23,42,0.06);">
+            <div style="font-size:21px; font-weight:900; color:#7c3aed; text-transform:uppercase;">Open Source · MIT License</div>
+            <div style="font-size:34px; font-weight:800; color:#0f172a; margin:10px 0;">Full Engineering Traceability</div>
+            <div style="font-size:24px; color:#475569; line-height:1.38;">Complete SRS, SDD, EDD UML diagrams, empirical tool spikes, and STP/STD test matrix.</div>
           </div>
         </div>
       </div>
     `,
   });
-  await recordStageScene(browser, "10-outro", outroHtml, async (_stage, _ctx, dur) => {
-    await new Promise((r) => setTimeout(r, dur * 1000 * 0.8));
+  await recordStageScene(browser, "10-outro", slide10Html, async (_stage, _ctx, dur) => {
+    await new Promise((r) => setTimeout(r, dur * 1000 * 0.85));
   });
 
   await teacherCtx.close();
   await studentCtx.close();
   await browser.close();
-  console.log("All 10 scenes recorded successfully!");
+  console.log("All 10 presentation slides & live demos recorded successfully!");
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
