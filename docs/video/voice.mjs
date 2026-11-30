@@ -19,7 +19,8 @@ mkdirSync(AUDIO_DIR, { recursive: true });
 export const SCENES = [
   {
     id: "01-intro",
-    pauseAfterSec: 0.4,
+    leadInSec: 0.4,
+    pauseAfterSec: 1.5,
     en: "In-person lessons run on scattered tools, each with its own login. Lesson Tabs puts everything a lesson needs in one web app on every student's phone.",
     he: [
       "שיעורים פרונטליים מתנהלים בכלים מפוזרים, שלכל אחד מהם התחברות משלו.",
@@ -28,7 +29,8 @@ export const SCENES = [
   },
   {
     id: "02-signin",
-    pauseAfterSec: 0.5,
+    leadInSec: 1.6,
+    pauseAfterSec: 1.0,
     en: "Sign in with your email, open the weekly timetable, and enter today's lesson with three tabs: Attendance, Forum, and Homework.",
     he: [
       "מתחברים עם אימייל, פותחים את מערכת השעות השבועית,",
@@ -37,7 +39,8 @@ export const SCENES = [
   },
   {
     id: "03-attendance-photo",
-    pauseAfterSec: 0.5,
+    leadInSec: 1.6,
+    pauseAfterSec: 1.0,
     en: "For attendance, the lecturer takes one class photo. Face detection runs locally in the browser—counting twenty-eight faces in our demo hall—and sends only the number.",
     he: [
       "לרישום נוכחות המרצה מצלם תמונה אחת של הכיתה.",
@@ -46,7 +49,8 @@ export const SCENES = [
   },
   {
     id: "04-attendance-confirm",
-    pauseAfterSec: 0.5,
+    leadInSec: 0.3,
+    pauseAfterSec: 1.2,
     en: "Students tap 'I was in the lesson' within four minutes, updating the sheet live. When twenty-nine confirm for twenty-eight faces, the lecturer shares a numbered photo.",
     he: [
       "הסטודנטים לוחצים ״הייתי בשיעור״ תוך 4 דקות והגיליון מתעדכן בזמן אמת.",
@@ -55,7 +59,8 @@ export const SCENES = [
   },
   {
     id: "05-attendance-resolve",
-    pauseAfterSec: 0.5,
+    leadInSec: 0.3,
+    pauseAfterSec: 1.2,
     en: "Each student picks their face number. When two claim number three, the lecturer decides with one tap, can edit any row, and downloads an Excel sheet.",
     he: [
       "כל סטודנט בוחר את המספר שלו. כששניים בוחרים במספר 3, המרצה מכריע בלחיצה,",
@@ -64,7 +69,8 @@ export const SCENES = [
   },
   {
     id: "06-forum",
-    pauseAfterSec: 0.5,
+    leadInSec: 1.6,
+    pauseAfterSec: 1.0,
     en: "In the lesson forum, students post questions and suggestions in real time—with an option to hide their name from the class—and the lecturer replies underneath.",
     he: [
       "בפורום השיעור סטודנטים שולחים שאלות והצעות בזמן אמת, גם בשם מוסתר מהכיתה,",
@@ -73,7 +79,8 @@ export const SCENES = [
   },
   {
     id: "07-polls",
-    pauseAfterSec: 0.5,
+    leadInSec: 1.6,
+    pauseAfterSec: 1.0,
     en: "Lecturers launch quick on-the-spot polls or multi-question forms in seconds, and watch the class results chart update live.",
     he: [
       "המרצה מפרסם סקר מהיר או טופס רב־שאלות תוך שניות,",
@@ -82,7 +89,8 @@ export const SCENES = [
   },
   {
     id: "08-summary",
-    pauseAfterSec: 0.5,
+    leadInSec: 1.6,
+    pauseAfterSec: 1.0,
     en: "After class, uploading the ten-minute probability tutorial lets Gemini transcribe the speech and board into a one-page summary with key terms and student questions.",
     he: [
       "אחרי השיעור העלאת הקלטת תרגול ההסתברות מפיקה באמצעות Gemini",
@@ -91,7 +99,8 @@ export const SCENES = [
   },
   {
     id: "09-homework",
-    pauseAfterSec: 0.5,
+    leadInSec: 1.6,
+    pauseAfterSec: 1.0,
     en: "In Homework, students submit a PDF solution for an instant AI review—getting section feedback without spoiling the answer, plus a live class comparison chart.",
     he: [
       "במטלות סטודנטים מעלים פתרון ב־PDF ומקבלים משוב AI מפורט לכל סעיף",
@@ -100,7 +109,8 @@ export const SCENES = [
   },
   {
     id: "10-outro",
-    pauseAfterSec: 0.5,
+    leadInSec: 0.4,
+    pauseAfterSec: 1.4,
     en: "Nothing to install, and automated tests run on every push. Open Lesson Tabs and try it today.",
     he: [
       "בלי התקנה, ועם בדיקות אוטומטיות בכל עדכון קוד. פתחו את Lesson Tabs ונסו בעצמכם.",
@@ -247,8 +257,10 @@ async function main() {
       }
     }
 
+    const leadInSec = scene.leadInSec ?? 0;
+    const leadInMs = Math.round(leadInSec * 1000);
     const speechSec = getAudioDurationSec(rawMp3);
-    const totalSec = Number((speechSec + scene.pauseAfterSec).toFixed(2));
+    const totalSec = Number((leadInSec + speechSec + scene.pauseAfterSec).toFixed(2));
 
     execFileSync(
       ffmpegPath,
@@ -257,7 +269,7 @@ async function main() {
         "-i",
         rawMp3,
         "-af",
-        `apad=pad_dur=${scene.pauseAfterSec}`,
+        `adelay=${leadInMs}|${leadInMs},apad=pad_dur=${scene.pauseAfterSec}`,
         "-t",
         String(totalSec),
         "-ar",
@@ -275,11 +287,12 @@ async function main() {
     const endSec = Number((cursor + totalSec).toFixed(2));
 
     const lines = scene.he;
-    const subWindow = speechSec + 0.25;
+    const subStartBase = startSec + leadInSec;
+    const subWindow = speechSec + Math.min(0.6, scene.pauseAfterSec * 0.6);
     const segLen = subWindow / lines.length;
     lines.forEach((line, idx) => {
-      const subStart = startSec + idx * segLen;
-      const subEnd = Math.min(endSec - 0.08, startSec + (idx + 1) * segLen);
+      const subStart = subStartBase + idx * segLen;
+      const subEnd = Math.min(endSec - 0.1, subStartBase + (idx + 1) * segLen);
       const rtlLine = `\u200F${line}`;
       srtEntries.push(`${cueIndex}\n${formatSrtTime(subStart)} --> ${formatSrtTime(subEnd)}\n${rtlLine}\n`);
       vttEntries.push(`${cueIndex}\n${formatVttTime(subStart)} --> ${formatVttTime(subEnd)}\n${rtlLine}\n`);
@@ -288,6 +301,7 @@ async function main() {
 
     manifest.push({
       id: scene.id,
+      leadInSec,
       speechSec: Number(speechSec.toFixed(2)),
       totalSec,
       startSec: Number(startSec.toFixed(2)),

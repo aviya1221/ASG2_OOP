@@ -650,26 +650,27 @@ async function main() {
   });
 
   await recordStageScene(browser, "02-signin", slide02Html, async (stagePage) => {
-    void dismissSplashAfter(stagePage, 1200);
+    void dismissSplashAfter(stagePage, 2300);
     const stop = startMirroring(stagePage, [
       { page: freshStudentPage, imgId: "screen-1" },
       { page: teacherPage, imgId: "screen-2" },
     ]);
     try {
       await setActiveStep(stagePage, 1);
+      await new Promise((r) => setTimeout(r, 2300));
       await freshStudentPage.getByLabel("אימייל").fill(state.students[0].email);
       await freshStudentPage.getByLabel("סיסמה").fill(state.password);
-      await new Promise((r) => setTimeout(r, 1400));
+      await new Promise((r) => setTimeout(r, 1100));
       await freshStudentPage.getByRole("button", { name: "כניסה", exact: true }).click();
       await freshStudentPage.getByRole("heading", { name: "השיעורים שלי" }).waitFor({ timeout: 20_000 });
 
       await setActiveStep(stagePage, 2);
-      await new Promise((r) => setTimeout(r, 1500));
+      await new Promise((r) => setTimeout(r, 2200));
 
       await setActiveStep(stagePage, 3);
       await freshStudentPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/attendance`, { waitUntil: "networkidle" });
       await teacherPage.goto(`${SITE_URL}/lessons/${state.activeLessonId}/attendance`, { waitUntil: "networkidle" });
-      await new Promise((r) => setTimeout(r, 1400));
+      await new Promise((r) => setTimeout(r, 2200));
     } finally {
       await stop();
     }
@@ -716,19 +717,19 @@ async function main() {
   });
 
   await recordStageScene(browser, "03-attendance-photo", slide03Html, async (stagePage) => {
-    void dismissSplashAfter(stagePage, 1300);
+    void dismissSplashAfter(stagePage, 2400);
     const stop = startMirroring(stagePage, [{ page: teacherPage, imgId: "screen-1" }]);
     try {
       await setActiveStep(stagePage, 1);
-      await new Promise((r) => setTimeout(r, 1500));
+      await new Promise((r) => setTimeout(r, 2600));
       await teacherPage.getByLabel("צילום הכיתה").setInputFiles(CLASS_PHOTO_PATH);
       await setActiveStep(stagePage, 2);
       await teacherPage.getByText(/בתמונה נמצאו \d+ פנים/).waitFor({ timeout: 90_000 });
-      await new Promise((r) => setTimeout(r, 1400));
+      await new Promise((r) => setTimeout(r, 1800));
       await setActiveStep(stagePage, 3);
       await teacherPage.getByRole("button", { name: "שליחה ופתיחת האישורים" }).click();
       await teacherPage.getByRole("heading", { name: /נשארו/ }).waitFor({ timeout: 90_000 });
-      await new Promise((r) => setTimeout(r, 1200));
+      await new Promise((r) => setTimeout(r, 1800));
     } finally {
       await stop();
     }
@@ -887,22 +888,22 @@ async function main() {
   });
 
   await recordStageScene(browser, "06-forum", slide06Html, async (stagePage) => {
-    void dismissSplashAfter(stagePage, 1200);
+    void dismissSplashAfter(stagePage, 2300);
     const stop = startMirroring(stagePage, [
       { page: teacherPage, imgId: "screen-1" },
       { page: studentPage, imgId: "screen-2" },
     ]);
     try {
       await setActiveStep(stagePage, 1);
-      await new Promise((r) => setTimeout(r, 1200));
+      await new Promise((r) => setTimeout(r, 2400));
       await studentPage.getByLabel("הודעה חדשה").fill("אפשר להראות עוד דוגמה להסתברות מותנית עם שלוש קוביות?");
       await studentPage.getByLabel("להסתיר את השם שלי מהכיתה").check();
-      await new Promise((r) => setTimeout(r, 600));
+      await new Promise((r) => setTimeout(r, 900));
 
       await setActiveStep(stagePage, 2);
       await studentPage.getByRole("button", { name: "שליחה" }).click();
       await teacherPage.getByText("אפשר להראות עוד דוגמה", { exact: false }).waitFor({ timeout: 10_000 });
-      await new Promise((r) => setTimeout(r, 900));
+      await new Promise((r) => setTimeout(r, 1400));
 
       await setActiveStep(stagePage, 3);
       const article = teacherPage.locator("article", { hasText: "אפשר להראות עוד דוגמה" });
@@ -910,7 +911,7 @@ async function main() {
       await teacherPage.getByRole("textbox", { name: "תגובה" }).fill("כן, מיד נפתור תרגיל כזה על הלוח.");
       await teacherPage.getByRole("button", { name: "שליחה" }).click();
       await studentPage.getByText("כן, מיד נפתור תרגיל כזה על הלוח.").waitFor({ timeout: 10_000 });
-      await new Promise((r) => setTimeout(r, 1100));
+      await new Promise((r) => setTimeout(r, 1800));
     } finally {
       await stop();
     }
@@ -941,14 +942,14 @@ async function main() {
   });
 
   await recordStageScene(browser, "07-polls", slide07Html, async (stagePage) => {
-    void dismissSplashAfter(stagePage, 1150);
+    void dismissSplashAfter(stagePage, 2300);
     const stop = startMirroring(stagePage, [
       { page: teacherPage, imgId: "screen-1" },
       { page: studentPage, imgId: "screen-2" },
     ]);
     try {
       await setActiveStep(stagePage, 1);
-      await new Promise((r) => setTimeout(r, 1100));
+      await new Promise((r) => setTimeout(r, 2400));
       await teacherPage.getByRole("button", { name: "סקר חדש" }).click();
       await teacherPage.getByLabel("שאלת הסקר").fill("עד כמה ברור המעבר ממרחב המדגם לנוסחת בייס?");
       await teacherPage.getByLabel("אפשרות 1").fill("ברור לגמרי");
@@ -981,7 +982,7 @@ async function main() {
       await studentPage.reload({ waitUntil: "networkidle" });
       await teacherPage.evaluate(() => window.scrollBy({ top: 260, behavior: "smooth" }));
       await studentPage.evaluate(() => window.scrollBy({ top: 260, behavior: "smooth" }));
-      await new Promise((r) => setTimeout(r, 1400));
+      await new Promise((r) => setTimeout(r, 2200));
     } finally {
       await stop();
     }
@@ -1016,16 +1017,16 @@ async function main() {
   });
 
   await recordStageScene(browser, "08-summary", slide08Html, async (stagePage) => {
-    void dismissSplashAfter(stagePage, 1500);
+    void dismissSplashAfter(stagePage, 2400);
     const stop = startMirroring(stagePage, [
       { page: teacherPage, imgId: "screen-1" },
       { page: studentPage, imgId: "screen-2" },
     ]);
     try {
       await setActiveStep(stagePage, 1);
-      await new Promise((r) => setTimeout(r, 1600));
+      await new Promise((r) => setTimeout(r, 2500));
       await teacherPage.getByLabel("הקלטת השיעור").setInputFiles(LESSON_VIDEO_PATH);
-      await new Promise((r) => setTimeout(r, 1100));
+      await new Promise((r) => setTimeout(r, 1200));
 
       await db.from("lesson_summaries").upsert({
         lesson_id: state.pastLessonId,
@@ -1090,16 +1091,16 @@ async function main() {
   });
 
   await recordStageScene(browser, "09-homework", slide09Html, async (stagePage) => {
-    void dismissSplashAfter(stagePage, 1500);
+    void dismissSplashAfter(stagePage, 2400);
     const stop = startMirroring(stagePage, [
       { page: studentPage, imgId: "screen-1" },
       { page: teacherPage, imgId: "screen-2" },
     ]);
     try {
       await setActiveStep(stagePage, 1);
-      await new Promise((r) => setTimeout(r, 1600));
+      await new Promise((r) => setTimeout(r, 2500));
       await studentPage.getByLabel("פתרון לבדיקה (PDF)").setInputFiles(HW_PARTIAL_PDF);
-      await new Promise((r) => setTimeout(r, 1000));
+      await new Promise((r) => setTimeout(r, 1200));
 
       const noaSections = [
         {
