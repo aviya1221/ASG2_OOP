@@ -152,3 +152,5 @@ See [TODO.md](TODO.md) for the roadmap.
 ## License and contact
 
 [MIT](LICENSE).
+
+Contact: questions and bug reports go to the repository's [GitHub issues](https://github.com/aviya1221/ASG2_OOP/issues).
