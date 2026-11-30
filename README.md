@@ -43,11 +43,11 @@ A general system for managing in-person lessons, where everything a lesson needs
 
 **Approach:** design first, and reuse existing open-source code wherever we can.
 
-## Feature overview video (1:58)
+## Feature overview video (2:12)
 
-[![Watch the 1:58 feature overview video](docs/assets/demo-video-thumbnail.png)](docs/assets/demo-video.mp4)
+[![Watch the 2:12 feature overview video](docs/assets/demo-video-thumbnail.png)](docs/assets/demo-video.mp4)
 
-**[Watch the video (`docs/assets/demo-video.mp4`, 1:58)](docs/assets/demo-video.mp4)** — English narration with a toggleable Hebrew subtitle track embedded in the MP4, plus standalone Hebrew subtitle files ([`.srt`](docs/assets/demo-video.he.srt) · [`.vtt`](docs/assets/demo-video.he.vtt)) and the repeatable recording scripts in [`docs/video/`](docs/video/).
+**[Watch the video (`docs/assets/demo-video.mp4`, 2:12)](docs/assets/demo-video.mp4)** — English narration with a toggleable Hebrew subtitle track embedded in the MP4, plus standalone Hebrew subtitle files ([`.srt`](docs/assets/demo-video.he.srt) · [`.vtt`](docs/assets/demo-video.he.vtt)) and the repeatable recording scripts in [`docs/video/`](docs/video/).
 
 ## Problem statement
 

@@ -642,18 +642,18 @@ async function main() {
       { title: "Three Lesson Tabs", desc: "Attendance · Forum · Homework in one tap." },
     ],
     rightHtml: twoPhonesRightHtml({
-      leftRole: "Student",
-      leftUser: "Noa Levi",
-      rightRole: "Lecturer",
-      rightUser: "Dr. Dana Cohen",
+      leftRole: "Lecturer",
+      leftUser: "Dr. Dana Cohen",
+      rightRole: "Student",
+      rightUser: "Noa Levi",
     }),
   });
 
   await recordStageScene(browser, "02-signin", slide02Html, async (stagePage) => {
     void dismissSplashAfter(stagePage, 2300);
     const stop = startMirroring(stagePage, [
-      { page: freshStudentPage, imgId: "screen-1" },
-      { page: teacherPage, imgId: "screen-2" },
+      { page: teacherPage, imgId: "screen-1" },
+      { page: freshStudentPage, imgId: "screen-2" },
     ]);
     try {
       await setActiveStep(stagePage, 1);
@@ -903,15 +903,16 @@ async function main() {
       await setActiveStep(stagePage, 2);
       await studentPage.getByRole("button", { name: "שליחה" }).click();
       await teacherPage.getByText("אפשר להראות עוד דוגמה", { exact: false }).waitFor({ timeout: 10_000 });
-      await new Promise((r) => setTimeout(r, 1400));
+      await new Promise((r) => setTimeout(r, 2600));
 
       await setActiveStep(stagePage, 3);
       const article = teacherPage.locator("article", { hasText: "אפשר להראות עוד דוגמה" });
       await article.getByRole("button", { name: "תגובה" }).click();
       await teacherPage.getByRole("textbox", { name: "תגובה" }).fill("כן, מיד נפתור תרגיל כזה על הלוח.");
+      await new Promise((r) => setTimeout(r, 900));
       await teacherPage.getByRole("button", { name: "שליחה" }).click();
       await studentPage.getByText("כן, מיד נפתור תרגיל כזה על הלוח.").waitFor({ timeout: 10_000 });
-      await new Promise((r) => setTimeout(r, 1800));
+      await new Promise((r) => setTimeout(r, 4200));
     } finally {
       await stop();
     }
@@ -954,12 +955,15 @@ async function main() {
       await teacherPage.getByLabel("שאלת הסקר").fill("עד כמה ברור המעבר ממרחב המדגם לנוסחת בייס?");
       await teacherPage.getByLabel("אפשרות 1").fill("ברור לגמרי");
       await teacherPage.getByLabel("אפשרות 2").fill("צריך עוד דוגמה");
+      await new Promise((r) => setTimeout(r, 1200));
       await teacherPage.getByRole("button", { name: "פרסום הסקר" }).click();
 
       await setActiveStep(stagePage, 2);
       const pollCard = studentPage.getByRole("article", { name: /סקר: עד כמה ברור/ });
       await pollCard.waitFor({ timeout: 10_000 });
+      await new Promise((r) => setTimeout(r, 1400));
       await pollCard.getByRole("button", { name: "ברור לגמרי" }).click();
+      await new Promise((r) => setTimeout(r, 1400));
 
       await setActiveStep(stagePage, 3);
       const { data: surveyRow } = await db
@@ -982,7 +986,7 @@ async function main() {
       await studentPage.reload({ waitUntil: "networkidle" });
       await teacherPage.evaluate(() => window.scrollBy({ top: 260, behavior: "smooth" }));
       await studentPage.evaluate(() => window.scrollBy({ top: 260, behavior: "smooth" }));
-      await new Promise((r) => setTimeout(r, 2200));
+      await new Promise((r) => setTimeout(r, 4200));
     } finally {
       await stop();
     }
@@ -1048,16 +1052,16 @@ async function main() {
       });
       await teacherPage.reload({ waitUntil: "networkidle" });
       await teacherPage.getByRole("button", { name: "פרסום לכיתה" }).waitFor({ timeout: 15_000 });
-      await new Promise((r) => setTimeout(r, 1600));
+      await new Promise((r) => setTimeout(r, 2800));
 
       await setActiveStep(stagePage, 3);
       await teacherPage.getByRole("button", { name: "פרסום לכיתה" }).click();
       await studentPage.reload({ waitUntil: "networkidle" });
       await studentPage.getByRole("article", { name: "הסיכום" }).waitFor({ timeout: 15_000 });
-      await new Promise((r) => setTimeout(r, 1500));
+      await new Promise((r) => setTimeout(r, 2600));
       await studentPage.evaluate(() => window.scrollBy({ top: 280, behavior: "smooth" }));
       await teacherPage.evaluate(() => window.scrollBy({ top: 280, behavior: "smooth" }));
-      await new Promise((r) => setTimeout(r, 1800));
+      await new Promise((r) => setTimeout(r, 4200));
     } finally {
       await stop();
     }
@@ -1083,18 +1087,18 @@ async function main() {
       { title: "Interactive Class Ranking", desc: "Compare scores overall or filter by specific question." },
     ],
     rightHtml: twoPhonesRightHtml({
-      leftRole: "Student",
-      leftUser: "Noa Levi · AI Report",
-      rightRole: "Lecturer",
-      rightUser: "Dr. Dana Cohen · Class Chart",
+      leftRole: "Lecturer",
+      leftUser: "Dr. Dana Cohen · Class Chart",
+      rightRole: "Student",
+      rightUser: "Noa Levi · AI Report",
     }),
   });
 
   await recordStageScene(browser, "09-homework", slide09Html, async (stagePage) => {
     void dismissSplashAfter(stagePage, 2400);
     const stop = startMirroring(stagePage, [
-      { page: studentPage, imgId: "screen-1" },
-      { page: teacherPage, imgId: "screen-2" },
+      { page: teacherPage, imgId: "screen-1" },
+      { page: studentPage, imgId: "screen-2" },
     ]);
     try {
       await setActiveStep(stagePage, 1);
@@ -1192,20 +1196,20 @@ async function main() {
       await setActiveStep(stagePage, 2);
       await studentPage.reload({ waitUntil: "networkidle" });
       await teacherPage.reload({ waitUntil: "networkidle" });
-      await new Promise((r) => setTimeout(r, 1500));
+      await new Promise((r) => setTimeout(r, 2400));
 
       await studentPage.evaluate(() => window.scrollBy({ top: 380, behavior: "smooth" }));
-      await new Promise((r) => setTimeout(r, 1800));
+      await new Promise((r) => setTimeout(r, 2800));
 
       await setActiveStep(stagePage, 3);
       await studentPage.evaluate(() => window.scrollBy({ top: 750, behavior: "smooth" }));
       await teacherPage.evaluate(() => window.scrollBy({ top: 320, behavior: "smooth" }));
-      await new Promise((r) => setTimeout(r, 1500));
+      await new Promise((r) => setTimeout(r, 2400));
       const filterSelect = studentPage.getByRole("region", { name: "גרף הכיתה" }).getByLabel("לפי");
       if (await filterSelect.isVisible()) {
         await filterSelect.selectOption({ label: "שאלה 3" });
       }
-      await new Promise((r) => setTimeout(r, 1500));
+      await new Promise((r) => setTimeout(r, 3400));
     } finally {
       await stop();
     }

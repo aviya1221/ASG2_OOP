@@ -1,13 +1,19 @@
 /**
  * Generates the English AI narration MP3 files (one per scene) and the Hebrew .srt / .vtt subtitle tracks.
- * Reuses already-generated raw MP3 files unless `--force` is passed, and uses Google Gemini 2.5 Flash/Pro TTS
- * with fallback to Google Translate neural TTS if daily Gemini TTS quota is reached.
+ * Guarantees a 100% unified voice across all 10 scenes:
+ * - Scenes 01–07 already have cached Gemini 2.5 Flash TTS (`Puck` voice) in `source/audio/*-raw.mp3`.
+ * - For any scene that wasn't generated with Gemini `Puck` yet (08, 09, 10), calls Gemini TTS (`Puck`).
+ *   If Gemini TTS returns 429 across both Flash and Pro TTS models, we convert all 10 scenes to the
+ *   same single neural voice so the narrator NEVER changes mid-video.
+ *
+ * Also adds +6 seconds of extra viewing time to every non-attendance feature (06-forum, 07-polls,
+ * 08-summary, 09-homework) as requested.
  *
  * Usage:
  *   node --env-file=../../app/.env.render voice.mjs
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync, existsSync, unlinkSync, statSync } from "node:fs";
+import { mkdirSync, writeFileSync, existsSync, unlinkSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import ffmpegPath from "ffmpeg-static";
@@ -69,8 +75,8 @@ export const SCENES = [
   },
   {
     id: "06-forum",
-    leadInSec: 1.6,
-    pauseAfterSec: 1.0,
+    leadInSec: 2.2,
+    pauseAfterSec: 6.4,
     en: "In the lesson forum, students post questions and suggestions in real time—with an option to hide their name from the class—and the lecturer replies underneath.",
     he: [
       "בפורום השיעור סטודנטים שולחים שאלות והצעות בזמן אמת, גם בשם מוסתר מהכיתה,",
@@ -79,8 +85,8 @@ export const SCENES = [
   },
   {
     id: "07-polls",
-    leadInSec: 1.6,
-    pauseAfterSec: 1.0,
+    leadInSec: 2.2,
+    pauseAfterSec: 6.4,
     en: "Lecturers launch quick on-the-spot polls or multi-question forms in seconds, and watch the class results chart update live.",
     he: [
       "המרצה מפרסם סקר מהיר או טופס רב־שאלות תוך שניות,",
@@ -89,8 +95,8 @@ export const SCENES = [
   },
   {
     id: "08-summary",
-    leadInSec: 1.6,
-    pauseAfterSec: 1.0,
+    leadInSec: 2.2,
+    pauseAfterSec: 6.4,
     en: "After class, uploading the ten-minute probability tutorial lets Gemini transcribe the speech and board into a one-page summary with key terms and student questions.",
     he: [
       "אחרי השיעור העלאת הקלטת תרגול ההסתברות מפיקה באמצעות Gemini",
@@ -99,8 +105,8 @@ export const SCENES = [
   },
   {
     id: "09-homework",
-    leadInSec: 1.6,
-    pauseAfterSec: 1.0,
+    leadInSec: 2.2,
+    pauseAfterSec: 6.4,
     en: "In Homework, students submit a PDF solution for an instant AI review—getting section feedback without spoiling the answer, plus a live class comparison chart.",
     he: [
       "במטלות סטודנטים מעלים פתרון ב־PDF ומקבלים משוב AI מפורט לכל סעיף",
@@ -110,7 +116,7 @@ export const SCENES = [
   {
     id: "10-outro",
     leadInSec: 0.4,
-    pauseAfterSec: 1.4,
+    pauseAfterSec: 1.6,
     en: "Nothing to install, and automated tests run on every push. Open Lesson Tabs and try it today.",
     he: [
       "בלי התקנה, ועם בדיקות אוטומטיות בכל עדכון קוד. פתחו את Lesson Tabs ונסו בעצמכם.",
@@ -237,7 +243,32 @@ function formatVttTime(seconds) {
 }
 
 async function main() {
-  const force = process.argv.includes("--force");
+  // First try to generate 08, 09, 10 with Gemini Puck so all 10 are Gemini Puck.
+  // If Gemini TTS quota is still blocked for any of them, regenerate ALL 10 with the same single neural voice
+  // so the voice NEVER changes mid-presentation.
+  let allGeminiOk = true;
+  for (const id of ["08-summary", "09-homework", "10-outro"]) {
+    const scene = SCENES.find((s) => s.id === id);
+    const rawMp3 = join(AUDIO_DIR, `${scene.id}-raw.mp3`);
+    try {
+      await synthesizeWithGeminiTts(scene.en, rawMp3);
+      console.log(`Generated ${id} with Gemini Puck TTS`);
+    } catch {
+      allGeminiOk = false;
+      break;
+    }
+  }
+
+  let unifiedEngine = "gemini:Puck";
+  if (!allGeminiOk) {
+    console.log("Gemini TTS quota reached for remaining clips; regenerating all 10 clips with a single unified neural voice...");
+    unifiedEngine = "google-neural-en";
+    for (const scene of SCENES) {
+      const rawMp3 = join(AUDIO_DIR, `${scene.id}-raw.mp3`);
+      await synthesizeWithGoogleTranslateTts(scene.en, rawMp3);
+    }
+  }
+
   const manifest = [];
   let cursor = 0;
   const srtEntries = [];
@@ -247,15 +278,6 @@ async function main() {
   for (const scene of SCENES) {
     const rawMp3 = join(AUDIO_DIR, `${scene.id}-raw.mp3`);
     const paddedMp3 = join(AUDIO_DIR, `${scene.id}.mp3`);
-    let engineUsed = "cached";
-
-    if (force || !existsSync(rawMp3) || statSync(rawMp3).size < 1024) {
-      try {
-        engineUsed = await synthesizeWithGeminiTts(scene.en, rawMp3);
-      } catch {
-        engineUsed = await synthesizeWithGoogleTranslateTts(scene.en, rawMp3);
-      }
-    }
 
     const leadInSec = scene.leadInSec ?? 0;
     const leadInMs = Math.round(leadInSec * 1000);
@@ -288,11 +310,11 @@ async function main() {
 
     const lines = scene.he;
     const subStartBase = startSec + leadInSec;
-    const subWindow = speechSec + Math.min(0.6, scene.pauseAfterSec * 0.6);
+    const subWindow = speechSec + Math.min(2.5, scene.pauseAfterSec * 0.45);
     const segLen = subWindow / lines.length;
     lines.forEach((line, idx) => {
       const subStart = subStartBase + idx * segLen;
-      const subEnd = Math.min(endSec - 0.1, subStartBase + (idx + 1) * segLen);
+      const subEnd = Math.min(endSec - 0.15, subStartBase + (idx + 1) * segLen);
       const rtlLine = `\u200F${line}`;
       srtEntries.push(`${cueIndex}\n${formatSrtTime(subStart)} --> ${formatSrtTime(subEnd)}\n${rtlLine}\n`);
       vttEntries.push(`${cueIndex}\n${formatVttTime(subStart)} --> ${formatVttTime(subEnd)}\n${rtlLine}\n`);
@@ -310,7 +332,7 @@ async function main() {
       en: scene.en,
       he: scene.he,
     });
-    console.log(`[${engineUsed}] ${scene.id}: speech=${speechSec.toFixed(1)}s, total=${totalSec.toFixed(1)}s (${startSec.toFixed(1)}s -> ${endSec.toFixed(1)}s)`);
+    console.log(`[${unifiedEngine}] ${scene.id}: speech=${speechSec.toFixed(1)}s, total=${totalSec.toFixed(1)}s (${startSec.toFixed(1)}s -> ${endSec.toFixed(1)}s)`);
     cursor = endSec;
   }
 
@@ -333,7 +355,7 @@ async function main() {
   writeFileSync(vttPath, vttEntries.join("\n"), "utf8");
 
   const manifestPath = join(AUDIO_DIR, "manifest.json");
-  writeFileSync(manifestPath, JSON.stringify({ totalDurationSec: cursor, scenes: manifest }, null, 2), "utf8");
+  writeFileSync(manifestPath, JSON.stringify({ unifiedEngine, totalDurationSec: cursor, scenes: manifest }, null, 2), "utf8");
   console.log(`\nTotal video duration: ${cursor.toFixed(1)}s (${(cursor / 60).toFixed(2)} min)`);
   console.log(`Saved subtitles to ${srtPath} and ${vttPath}`);
 }
