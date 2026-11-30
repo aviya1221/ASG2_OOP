@@ -23,7 +23,7 @@ test("TC-002 the admin creates a course, and the same number is refused @compute
     await page.getByLabel("האימייל של המרצה").fill(emailFor(ID.T1));
     await page.getByLabel("שם המרצה").fill("מרצה ראשון");
     await page.getByLabel("תאריך התחלה").fill("2027-02-07");
-    await page.getByLabel(/סטודנטים/).fill(`${emailFor(ID.S1)} סטודנט 1\n${emailFor("300000002")} סטודנט 2\n${emailFor("300000003")} סטודנט 3`);
+    await page.getByRole("textbox", { name: /סטודנטים/ }).fill(`${emailFor(ID.S1)} סטודנט 1\n${emailFor("300000002")} סטודנט 2\n${emailFor("300000003")} סטודנט 3`);
     await page.getByRole("button", { name: "שמירת הקורס" }).click();
   }
 
