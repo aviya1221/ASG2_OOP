@@ -1,6 +1,6 @@
 # Feature Video Pipeline (`docs/video/`)
 
-Builds the under-2-minute feature presentation video (`docs/assets/demo-video.mp4`, **1:40.7**) with English AI narration and separate Hebrew subtitle files (`docs/assets/demo-video.he.srt` and `docs/assets/demo-video.he.vtt`), plus a clickable thumbnail (`docs/assets/demo-video-thumbnail.png`).
+Builds the feature presentation video (`docs/assets/demo-video.mp4`, **2:01**) with English AI narration and separate Hebrew subtitle files (`docs/assets/demo-video.he.srt` and `docs/assets/demo-video.he.vtt`), plus a clickable thumbnail (`docs/assets/demo-video-thumbnail.png`).
 
 ## What it records
 

@@ -52,7 +52,7 @@ Our slot is 10 minutes, so scale the example down. The class itself is the
 live scenario: students check in from their own phones.
 -->
 
-The demo was given as a presentation with a recorded walk-through of the live site, not as a live check-in by the class. The recording is the [feature video](assets/demo-video.mp4) (2:01), made by repeatable scripts ([docs/video/](video/)) against <https://lesson-tabs.netlify.app>.
+**No pilot was run in class.** The demo was given as a presentation. The flows were shown in a recorded walk-through of the live site, the [feature video](assets/demo-video.mp4) (2:01), made by repeatable scripts ([docs/video/](video/)) against <https://lesson-tabs.netlify.app>. In addition, the whole scenario was run on a personal computer, on the local copy of the system, with 7 synthetic students and one synthetic teacher. Its results are in section 8.
 
 ## 1. Demo script
 
@@ -63,17 +63,17 @@ The demo was given as a presentation with a recorded walk-through of the live si
 | 02:00 | Live scenario | Attendance: one class photo, 4 minutes to confirm, more confirmations than faces, each student picks a number, the teacher decides a double pick, Excel sheet | UC-01 | REQ-10, REQ-11, REQ-13, REQ-14, REQ-16 |
 | 04:30 | Live scenario | Forum message and an on-the-spot poll with live results | UC-02, UC-03 | REQ-20, REQ-30 |
 | 05:30 | Live scenario | Lesson summary from a recording, and a homework review with the class chart | UC-04, UC-05 | REQ-41, REQ-42, REQ-50, REQ-57 |
-| 07:00 | Evidence | The demo scenario results (section 8), and 271 automatic tests that run on every push | | |
+| 07:00 | Evidence | The results of the local run with synthetic users (section 8), and 271 automatic tests that run on every push | | |
 | 08:00 | Lessons | Faces are counted, not recognised (ADR-10); design first paid off | | |
 | 08:30 | Q&A | Questions | | |
 
 ## 2. Release
 
-Frozen release: git tag `v1.0`, on 2026-11-30.
+Frozen release: git tag `v1.0`, on 2026-11-30. Only documents changed after it.
 
 ## 3. Demo data
 
-A demo course with one teacher and 7 students, all made-up accounts (`*@users.lesson.invalid`), with [generated faces of people who do not exist](../app/e2e/photos/README.md). No real student data is used.
+A demo course with one teacher and 7 students, all synthetic accounts (`*@users.lesson.invalid`), created by `npm run db:users` on the local copy, with [generated faces of people who do not exist](../app/e2e/photos/README.md). No real student data is used.
 
 ## 4. What students need
 
@@ -83,7 +83,8 @@ Only the link <https://lesson-tabs.netlify.app> in the phone's browser, and the 
 
 | Date | Duration | Devices | Problems found |
 |------|----------|---------|----------------|
-| 2026-11-30 | 2:01 | Recorded on the live site, phone-sized screens | Slides changed too fast to read: holds made longer |
+| 2026-11-30 | Full scenario | Personal computer, local copy, 7 synthetic students and one teacher, phone-sized browser windows | None that stopped the flow; the results are in section 8 |
+| 2026-11-30 | 2:01 | Recording of the live site, phone-sized screens | Slides changed too fast to read: holds made longer |
 | 2026-11-30 | 2:01 | Same | Narration out of step with the screen: re-timed |
 
 ## 6. Backup plan
@@ -94,13 +95,13 @@ Only the link <https://lesson-tabs.netlify.app> in the phone's browser, and the 
 
 ## 7. Known issues to state
 
-- No live pilot with a real class was run; the demo uses made-up accounts.
+- No pilot was run in class. The scenario was run on a personal computer with synthetic users, so it was not tested with real students, real phones or a real lecture hall.
 - In a real lecture hall, face counting is less accurate than in the test photos (risk R1). So the photo only counts faces, and a mismatch is settled by each student picking their own face.
 - The first time, the teacher's phone downloads about 11 MB of face-finding tools.
 
 ## 8. Results
 
-The demo scenario, with the 7 made-up students (no real student data):
+The run on a personal computer, with 7 synthetic students and one synthetic teacher (no real student data, and not a class pilot):
 
 | Feature | Result |
 |---------|--------|
