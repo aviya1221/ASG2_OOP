@@ -1,0 +1,3 @@
+# Local source media and intermediate video clips (not committed to Git)
+source/
+node_modules/

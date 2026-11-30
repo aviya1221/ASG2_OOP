@@ -43,6 +43,12 @@ A general system for managing in-person lessons, where everything a lesson needs
 
 **Approach:** design first, and reuse existing open-source code wherever we can.
 
+## Feature overview video (1:41)
+
+[![Watch the 1:41 feature overview video](docs/assets/demo-video-thumbnail.png)](docs/assets/demo-video.mp4)
+
+**[Watch the video (`docs/assets/demo-video.mp4`, 1:41)](docs/assets/demo-video.mp4)** — English narration with a toggleable Hebrew subtitle track embedded in the MP4, plus standalone Hebrew subtitle files ([`.srt`](docs/assets/demo-video.he.srt) · [`.vtt`](docs/assets/demo-video.he.vtt)) and the repeatable recording scripts in [`docs/video/`](docs/video/).
+
 ## Problem statement
 
 In-person lessons run on scattered tools, each with its own login or room code. Teachers need one simple app, ready for AI features, that supports real learning in class.

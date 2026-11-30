@@ -1,0 +1,19 @@
+{
+  "name": "feature-video",
+  "private": true,
+  "type": "module",
+  "description": "Builds the 2-minute feature video of the app: records the live site, adds English narration and Hebrew subtitles.",
+  "scripts": {
+    "seed": "node --env-file=../../app/.env.render seed.mjs",
+    "record": "node --env-file=../../app/.env.render record.mjs",
+    "voice": "node --env-file=../../app/.env.render voice.mjs",
+    "build": "node build.mjs",
+    "clean": "node --env-file=../../app/.env.render seed.mjs --delete"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "ffmpeg-static": "^5.2.0",
+    "msedge-tts": "^2.0.0",
+    "playwright": "^1.48.0"
+  }
+}
