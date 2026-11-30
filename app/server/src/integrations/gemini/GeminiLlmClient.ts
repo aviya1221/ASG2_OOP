@@ -55,7 +55,7 @@ const EMBED_BATCH_SIZE = 100;
  *   `responseMimeType` with a JSON schema. We moved here from the Interactions API
  *   on 2026-11-12: for days it answered "high demand" (503) for gemini-3.6-flash
  *   while generateContent answered at once, and the SDK's own retry of an
- *   interaction broke with "TypeError: unusable" (docs/left-for-later.md, item 25);
+ *   interaction broke with "TypeError: unusable";
  * - generateContent is not retried by the SDK, so we send it once more ourselves
  *   after a busy answer (`unavailable`), after `busyRetryDelayMs`;
  * - large files go through the Files API (`files.upload`), and we wait until

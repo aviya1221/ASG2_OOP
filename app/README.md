@@ -54,7 +54,7 @@ npm --prefix client run dev
 
 Sign in with the email `100000001@users.lesson.invalid` (admin), `200000001@users.lesson.invalid` (teacher) or `300000001@users.lesson.invalid` (student), and the password `local-test-password`. The made-up data is in [supabase/seed.sql](supabase/seed.sql).
 
-To call Gemini, copy `server/.env.example` to `server/.env`, add a key from <https://aistudio.google.com/apikey> and run `npm --prefix server run smoke:gemini`.
+To call Gemini, copy `server/.env.example` to `server/.env`, add a key from <https://aistudio.google.com/apikey>. The server then uses Gemini for the lesson summary and the homework review.
 
 Attendance also needs the server: copy `server/.env.example` to `server/.env`, add the values from `npx supabase status`, and run `npm --prefix server run dev`.
 
@@ -105,7 +105,6 @@ app/server/
         GeminiLlmClient.ts  implements LlmClient (generateContent, Files API, embeddings)
         GeminiConfig.ts     settings and default models
         toLlmError.ts       SDK errors -> LlmError
-  scripts/gemini-smoke.ts   real end-to-end call (evidence for the step 2 spike)
   test/                     same folders as src/
   test-integration/         against the real local database
 ```

@@ -15,9 +15,7 @@ The commit history is part of the grade, so commit small and often.
 - Tick the checkbox (`[ ]` → `[x]`) in the same commit that finishes the task.
 - Every team member commits from their own GitHub account, so contributions show in the history.
 - Pull before you start working (`git pull`) to avoid conflicts.
-- Before committing a document change, run the lecturer check and fix every ERROR:
-  `python .claude/skills/lecturer-doc-check/scripts/check_docs.py`
-  (in Claude Code, the `lecturer-doc-check` skill runs it and also reviews the meaning).
+- Before committing a document change, check it against the lecturer's guideline block at the top of the document.
 - Message format: `<type>(<area>): <what was done>`
   - Types: `docs`, `feat`, `test`, `fix`, `refactor`, `chore`
   - Areas: `readme`, `tools`, `sow`, `srs`, `usecases`, `sdd`, `edd`, `tests`, `app`, `demo`, `conclusion`
@@ -118,7 +116,6 @@ The lecturer requires that we **actually test** every tool we suggest.
   - [x] Checks left for real phones: R20 and R21
   - [x] Web client hosting (Netlify): R22
   - [x] Homework review (F5): R23 to R26
-- [x] Track the work left for later → [docs/left-for-later.md](docs/left-for-later.md)
 
 ## Step 3: SoW (Statement of Work) → [docs/03-SoW.md](docs/03-SoW.md)
 
@@ -230,7 +227,7 @@ Lecturer's definition of done: **a feature is not done until its docs and tests 
   - [x] Unit tests with a fake SDK (no network, no API key)
   - [x] Smoke script: one real call with our key (evidence for the step 2 spike)
   - [x] Document the LLM layer in `app/README.md` (structure, settings, reused libraries)
-  - [x] Send text and JSON with `generateContent`, and once more after a busy answer ([left for later](docs/left-for-later.md), item 25)
+  - [x] Send text and JSON with `generateContent`, and once more after a busy answer
 - [ ] Only if we find we need it: Sign in with Google. Removed for now to keep the product simple; the server check and the Google Cloud setup guide can be restored from commits `173a8e6` and `3222230`.
 - [x] Base of the product
   - [x] Local database (Supabase in Docker)

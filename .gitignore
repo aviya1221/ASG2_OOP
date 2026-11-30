@@ -28,3 +28,6 @@ reports/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local tools of the team, not part of the submission
+.claude/
