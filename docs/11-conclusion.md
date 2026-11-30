@@ -48,7 +48,7 @@ Time and effort: the SoW set no dates, only the deliverables. The work took 2026
 
 ## 3. Demo results
 
-See [the demo plan, section 8](10-demo-plan.md#8-results). In short: on a personal computer, every flow worked end to end with 7 synthetic students and 2 synthetic teachers, and each teacher saw only their own course; attendance gave 6 present and 1 absent after the teacher decided one double pick.
+See [the demo plan, section 8](10-demo-plan.md#8-results). In short: on a personal computer, every flow worked end to end with 7 synthetic students and 2 synthetic teachers, and each teacher saw only their own course. In the homework review, a student used all 3 checks, improved the score after the feedback, and the class chart updated; attendance gave 6 present and 1 absent after the teacher decided one double pick.
 
 ## 4. Retrospective
 

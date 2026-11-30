@@ -111,4 +111,4 @@ The run on a personal computer, with 7 synthetic students and 2 synthetic teache
 | Poll (by the second teacher, in their own course) | 6 of the 7 students answered: 4 chose the first answer and 2 the second |
 | Separation of teachers | Each teacher saw only their own course: the second teacher could not read the first teacher's sheet, and the first could not read the second's poll answers |
 | Lesson summary | Run by hand: a one-page summary of a recording, published to the course |
-| Homework review | Run by hand: section-by-section feedback, and the class chart |
+| Homework review | Run by hand: a student used all 3 checks of a homework (REQ-56), improved the solution after each feedback, and the score went up. The class chart updated to the new score (REQ-57) |
