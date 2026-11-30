@@ -264,9 +264,9 @@ Everything that can run without a real phone or a limited service is automated. 
 
 - Verifies: REQ-14, UC-01
 - Preconditions: A round of 1 face, with 2 students who confirmed.
-- Steps: 1. Share within the 4 minutes. 2. Share as `T2` and as `S2`. 3. Share with a face that has no number. 4. Share correctly. 5. Share again. 6. Share in a lesson where no more students confirmed than there are faces.
+- Steps: 0. In a round of 3 faces with 2 confirmations, recount within the 4 minutes, with a higher count, as `T2`, and then to 2 faces after the 4 minutes. 1. Share within the 4 minutes. 2. Share as `T2` and as `S2`. 3. Share with a face that has no number. 4. Share correctly. 5. Share again. 6. Share in a lesson where no more students confirmed than there are faces.
 - Input data: One JPEG, and numbers from left to right.
-- Expected result: Steps 1, 2, 3, 5 and 6 are refused with `round_open`, `not_the_teacher`, `bad_numbers`, `already_shared` and `no_need`. Step 4 saves the photo for 24 hours and tells the students who confirmed.
+- Expected result: In step 0 the first three recounts are refused, the last one saves 2 faces, and both students are present by confirmation. Steps 1, 2, 3, 5 and 6 are refused with `round_open`, `not_the_teacher`, `bad_numbers`, `already_shared` and `no_need`. Step 4 saves the photo for 24 hours and tells the students who confirmed.
 - Automation: Unit, Integration
 
 ### TC-012: Refuse a shared file that is not a JPEG

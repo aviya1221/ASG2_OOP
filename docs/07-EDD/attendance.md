@@ -130,6 +130,7 @@ stateDiagram-v2
 
 **The calls.**
 - `POST /attendance/class` takes `{ lessonId, faceCount }`.
+- `POST /attendance/recount` takes `{ lessonId, faceCount }`, after the 4 minutes and before the photo is shared, with a count no higher than the first one.
 - `POST /attendance/photos` takes a form with `lessonId`, `photoNos` (`[0]`), `numbers` (`[{ number, photoNo, faceNo, box }]`, one for every face) and one JPEG in `photos`.
 
 **The attendance sheet file** has the columns email, name, attendance, how it was decided and a note for flagged students. On the screen the email shows under the name. Every cell is written as text, from right to left (ADR-6).

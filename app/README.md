@@ -60,6 +60,10 @@ Attendance also needs the server: copy `server/.env.example` to `server/.env`, a
 
 The pilot runs at <https://lesson-tabs.netlify.app>.
 
+### Deploying
+
+The server deploys to Render after the GitHub tests pass, and the client is published to Netlify by hand. A new file in `supabase/migrations/` reaches the live database only with `npx supabase db push --remote`, run from `app/` after `npx supabase link`.
+
 ## Tests
 
 | Command, in `app/` | What runs | What it needs |

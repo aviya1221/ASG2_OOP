@@ -247,6 +247,7 @@ and errors, examples, limits. Can move to its own file (api.md) when it grows. -
 |------|--------|-----------------|-----------------|
 | `GET /health` | Web client | No body | `200 {"ok": true}` |
 | `POST /attendance/class` | Teacher of the lesson | `{"lessonId": "c1a7...", "faceCount": 41}` | `201 {"expiresAt": "2026-12-01T10:16:00Z"}` |
+| `POST /attendance/recount` | Teacher of the lesson | `{"lessonId": "c1a7...", "faceCount": 40}`, no higher than the first count | `200 {"faceCount": 40}` |
 | `POST /attendance/photos` | Teacher of the lesson | Form fields `lessonId`, `photoNos` (`[0]`), `numbers` (`[{"number": 1, "photoNo": 0, "faceNo": 4, "box": [120, 88, 46, 46]}]`, one for every face) and `photos` (one JPEG) | `201 {"expiresAt": "2026-12-02T10:20:00Z"}` |
 | `POST /notifications/subscribe` | Student | `{"endpoint": "https://fcm.googleapis.com/...", "keys": {"p256dh": "BN3...", "auth": "k1v..."}}` | `204`, no body |
 | `POST /summaries` | Teacher of the lesson | Form fields `lessonId` and `recording` (a video file) | `202 {"status": "in_progress"}` |

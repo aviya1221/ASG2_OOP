@@ -228,7 +228,8 @@ The calls to our server:
 |------|--------|---------|
 | `GET /health` | Web client | Wakes the server when the teacher opens the lesson |
 | `POST /attendance/class` | Teacher | Sends the number of faces in the class photo, and starts the 4 minutes for confirming |
-| `POST /attendance/photos` | Teacher | Shares the class photo with a number on every face, when more students confirmed than there are faces |
+| `POST /attendance/recount` | Teacher | After the 4 minutes, saves a lower face count, when the phone found the faces again more strictly |
+| `POST /attendance/photos` | Teacher | Shares the class photo with a number on every face, when the confirmations do not match the faces |
 | `POST /notifications/subscribe` | Student | Saves the browser's subscription |
 | `POST /summaries` | Teacher | Uploads a recording and starts the summary |
 | `POST /homework` | Teacher | Publishes a homework PDF and generates its review guide |
