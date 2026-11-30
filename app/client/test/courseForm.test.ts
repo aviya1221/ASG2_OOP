@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseStudents, problemsIn, saveErrorMessage, type CourseForm } from "../src/timetable/courseForm.ts";
+import { csvToStudentLines, parseStudents, problemsIn, saveErrorMessage, type CourseForm } from "../src/timetable/courseForm.ts";
 
 const VALID: CourseForm = {
   number: "101",
@@ -11,6 +11,18 @@ const VALID: CourseForm = {
   weeks: "13",
   students: "noa@example.com נועה ברק",
 };
+
+describe("csvToStudentLines", () => {
+  it("reads the template: skips the header and the Excel mark, and keeps a quoted name with a comma", () => {
+    const csv = '\uFEFFemail,name\r\nnoa@example.com,נועה ברק\r\n\r\nyoav@example.com,"מזרחי, יואב"\r\n';
+    expect(csvToStudentLines(csv)).toBe("noa@example.com נועה ברק\nyoav@example.com מזרחי, יואב");
+  });
+
+  it("reads a file with no header, a semicolon, and first and last name in two columns", () => {
+    expect(csvToStudentLines("dana@example.com;דנה;לוי")).toBe("dana@example.com דנה לוי");
+    expect(parseStudents(csvToStudentLines("dana@example.com;דנה;לוי")).students).toEqual([{ email: "dana@example.com", name: "דנה לוי" }]);
+  });
+});
 
 describe("parseStudents", () => {
   it("reads a line with a space, a comma or a tab, and skips empty lines", () => {

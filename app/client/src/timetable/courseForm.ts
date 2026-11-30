@@ -42,6 +42,50 @@ export function parseStudents(text: string): { students: StudentEntry[]; badLine
   return { students, badLines };
 }
 
+/** The cells of one CSV line. A cell in double quotes may hold commas, and "" inside it is one quote. */
+function csvCells(line: string): string[] {
+  const cells: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i]!;
+    if (quoted) {
+      if (char === '"' && line[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (char === '"') {
+        quoted = false;
+      } else {
+        cell += char;
+      }
+    } else if (char === '"') {
+      quoted = true;
+    } else if (char === "," || char === ";") {
+      cells.push(cell);
+      cell = "";
+    } else {
+      cell += char;
+    }
+  }
+  cells.push(cell);
+  return cells.map((item) => item.trim());
+}
+
+/**
+ * A CSV file of students (public/students-template.csv: the columns email,name) as lines of the
+ * students box: the email, then the name. A first line with no email in it is the header, and is skipped.
+ */
+export function csvToStudentLines(csv: string): string {
+  const lines = csv.replace(/^\uFEFF/, "").split(/\r?\n/).filter((line) => line.trim());
+  if (lines.length > 0 && !isValidEmail(csvCells(lines[0]!)[0] ?? "")) lines.shift();
+  return lines
+    .map((line) => {
+      const [email = "", ...name] = csvCells(line);
+      return `${email} ${name.filter(Boolean).join(" ")}`.trim();
+    })
+    .join("\n");
+}
+
 /** Everything that has to be fixed before the form can be saved (UC-07, 1a). */
 export function problemsIn(form: CourseForm): string[] {
   const problems: string[] = [];

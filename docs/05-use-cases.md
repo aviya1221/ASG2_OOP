@@ -239,7 +239,7 @@ flowchart LR
 - Actor: Admin.
 - Preconditions: The admin has signed in and has the list of students of the course, with their emails.
 - Main success flow:
-  1. The admin creates a course with its course number, name, teacher, weekly hours, first date, number of weeks and students. The teacher and each student are given by email and name.
+  1. The admin creates a course with its course number, name, teacher, weekly hours, first date, number of weeks and students. The teacher and each student are given by email and name; the students may be loaded from a CSV file (a template file can be downloaded from the form).
   2. The system saves the course and adds its lessons to the timetable.
 - Alternative flows:
   - 1a. A detail is missing or the course number already exists: the system does not save and shows what to fix.

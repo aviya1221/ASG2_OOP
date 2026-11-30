@@ -1,9 +1,9 @@
-import { Plus, Save } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Download, FileUp, Plus, Save } from "lucide-react";
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { normalEmail } from "../accounts/identity.ts";
 import { supabase } from "../lib/supabase.ts";
 import { ICON } from "../ui/Icon.tsx";
-import { DAYS, DEFAULT_WEEKS, parseStudents, problemsIn, saveErrorMessage, type CourseForm, type Slot } from "./courseForm.ts";
+import { csvToStudentLines, DAYS, DEFAULT_WEEKS, parseStudents, problemsIn, saveErrorMessage, type CourseForm, type Slot } from "./courseForm.ts";
 
 interface CourseRow {
   id: string;
@@ -47,6 +47,15 @@ export function AdminPage() {
 
   function changeSlot(index: number, part: Partial<Slot>) {
     change("slots", form.slots.map((slot, i) => (i === index ? { ...slot, ...part } : slot)));
+  }
+
+  /** Students from a CSV file are added below the ones already in the box, where they can still be fixed. */
+  async function loadCsv(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const lines = csvToStudentLines(await file.text());
+    setForm((old) => ({ ...old, students: [old.students.trim(), lines].filter(Boolean).join("\n") }));
   }
 
   async function submit(event: FormEvent) {
@@ -168,6 +177,17 @@ export function AdminPage() {
             <span>סטודנטים: בכל שורה אימייל ואחריו שם</span>
             <textarea rows={6} value={form.students} onChange={(e) => change("students", e.target.value)} />
           </label>
+          <div className="actions">
+            <label className="secondary">
+              <FileUp {...ICON} />
+              <span>טעינת סטודנטים מקובץ CSV</span>
+              <input className="hidden-input" type="file" accept=".csv,text/csv" onChange={loadCsv} aria-label="טעינת סטודנטים מקובץ CSV" />
+            </label>
+            <a className="secondary" href="/students-template.csv" download>
+              <Download {...ICON} />
+              <span>קובץ CSV לדוגמה</span>
+            </a>
+          </div>
 
           {problems.length > 0 && (
             <ul className="problem plain" role="alert">
